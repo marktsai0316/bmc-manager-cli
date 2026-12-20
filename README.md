@@ -1,8 +1,8 @@
 # BMC Manager CLI (bmcmgr)
 
-bmcmgr 是以 Bash 5 開發的 Redfish 命令列工具，可登錄 BMC、查詢硬體清冊、監控感測器、讀取事件記錄及控制電源。
+bmcmgr 是以 Bash 5 開發的 Redfish 命令列工具，可登錄 BMC、查詢網路設定與硬體清冊、監控感測器、讀取事件記錄及控制電源。
 
-**Phase 6 · `0.6.0-dev.1` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
+**Phase 7.2 · `0.7.0-dev.2` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
 
 [模擬器完整教學](docs/SIMULATOR.md) · [命令參考](docs/CLI.md) · [Windows 打包說明](docs/PACKAGING.md) · [變更紀錄](CHANGELOG.md)
 
@@ -59,7 +59,33 @@ if (-not $Device) { throw '未取得設備別名，請確認模擬器仍在執�
 
 感測器查詢執行三次，每次間隔兩秒。若要測試異常事件，請參閱[故障模擬教學](docs/SIMULATOR.md)。電源變更與清除日誌會寫入目標設備，請先核對目標並用 `--dry-run` 預覽。
 
-### 4. 停止與重新啟動
+### 4. 查詢網路並預覽設定
+
+在視窗 B 沿用步驟 2 的 `$Device`。第一行顯示網路介面與 NTP 資訊，第二行以 JSON 列出 IPv4 位址，第三行預覽 VLAN 變更，不會寫入。
+
+```powershell
+.\bmcmgr.cmd -d $Device network info
+.\bmcmgr.cmd -d $Device network ipv4 -o json
+.\bmcmgr.cmd -d $Device network set vlan 42 --dry-run
+```
+
+`network set` 僅支援本機模擬器，可修改主機名稱、DHCPv4、VLAN 與 NTP 開關。詳見[操作與驗證](docs/SIMULATOR.md)及[命令限制](docs/CLI.md)。
+
+### 5. 查詢 BIOS 與預覽變更
+
+沿用視窗 B 的 `$Device`。新啟動的模擬器預設為 `UEFI`。以下範例只預覽，不會產生待套用設定。
+
+```powershell
+.\bmcmgr.cmd -d $Device bios info
+.\bmcmgr.cmd -d $Device bios registry
+.\bmcmgr.cmd -d $Device bios get BootMode
+.\bmcmgr.cmd -d $Device bios set BootMode Legacy --dry-run
+.\bmcmgr.cmd -d $Device bios pending
+```
+
+`bios set` 和 `bios reset-default` 只允許寫入本機模擬器。實際寫入後要重啟模擬設備才會生效。請參閱[模擬器教學](docs/SIMULATOR.md)了解如何驗證及還原。
+
+### 6. 停止與重新啟動
 
 回到視窗 A，輸入 `q` 再按 Enter，或按 Ctrl+C。看到 `Simulator stopped.` 即表示已停止。重新啟動會產生新的測試憑證，請用新清單重做步驟 2，更新已登錄的 CA 路徑。
 
@@ -149,7 +175,7 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 
 目前只驗證本機回環模擬器。探索僅讀取指定的模擬器清單。設備登錄的憑證 ID 不會自動用於 Redfish 登入。僅操作獲授權的設備，請勿將密碼放在命令列。
 
-下一階段規劃 Network、BIOS、Boot、Storage 和 User 管理。其他目標及驗證狀態見 [路線圖](docs/ROADMAP.md) 與 [測試記錄](docs/TESTING.md)。
+下一階段規劃 Boot、Storage 和 User 管理。其他目標及驗證狀態見 [路線圖](docs/ROADMAP.md) 與 [測試記錄](docs/TESTING.md)。
 
 ## 專案文件與開發
 - [正式計畫](plan.md)、[架構](architecture.md)、[AI Agent 規範](AGENTS.md)、[安全](SECURITY.md)

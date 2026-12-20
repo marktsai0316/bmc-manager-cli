@@ -20,6 +20,14 @@ bmcmgr_hw_read() {
 	local group section link parent parent_id child children sections='' source=$response hw_rows='' parents combined codes=''
 	local -a groups
 	case $hw_module in
+	bios)
+		bmcmgr_bios_read
+		return
+		;;
+	network)
+		bmcmgr_network_read
+		return
+		;;
 	health) groups=(Systems Managers Chassis) ;;
 	power | log | diag)
 		bmcmgr_ops_read

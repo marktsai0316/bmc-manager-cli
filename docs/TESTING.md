@@ -11,10 +11,22 @@
 | 設備與探索 | `python tests/devices.py` |
 | 硬體清冊 | `python tests/hardware.py` |
 | 電源與事件記錄 | `python tests/operations.py` |
+| T08 網路查詢與設定 | `python tests/network.py` |
+| T08 BIOS 設定與重啟 | `python tests/bios.py` |
 | 模擬器結束流程 | `python tests/shutdown.py` |
 | 可攜版 | `python tests/portable.py` |
 
 下方各階段的實測結果只適用於當時的版本與環境。
+
+### 0.7.0-dev.2 BIOS（T08）
+
+- `tests/bios.py` 驗證七種屬性、讀取與預覽、唯讀與允許值檢查、無互動終端拒絕寫入、ETag 衝突、關機保留與開機套用。
+- WSL Ubuntu 虛擬終端另驗證取消、合併與撤銷、重啟、恢復預設、403、412、斷線及逾時不重送。Windows 原生互動寫入與實機相容性尚未驗證。
+
+### 0.7.0-dev.1 網路管理（T08）
+
+- Windows 與 WSL Ubuntu 測試十種查詢、表格及 JSON、輸入限制、預覽不寫入、非互動拒絕、模擬器標記和 ETag 衝突。
+- Ubuntu 虛擬終端另測兩次確認、取消、四種設定、403、412、連線中斷與逾時。後兩項檢查 PATCH 次數恰為一次。Windows 原生互動寫入和實機尚未驗證。
 
 ### 0.6.0-dev.1 本機驗證（T07、T13、T19 部分項目）
 

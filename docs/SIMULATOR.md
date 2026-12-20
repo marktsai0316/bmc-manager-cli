@@ -1,5 +1,81 @@
 # BMC 模擬器測試教學
 
+## Phase 7.2 BIOS 設定與重啟驗證
+
+先依下方「開始前」及「視窗 B 重新註冊」啟動一台新模擬器並取得 `$Device`。用 `.\bmcmgr.cmd device info $Device` 確認主機是 `127.0.0.1` 且連接埠符合視窗 A。以下電源操作只供這台模擬設備使用。
+
+### 1. 確認預設值並預覽
+
+```powershell
+.\bmcmgr.cmd -d $Device bios attributes
+.\bmcmgr.cmd -d $Device bios registry
+.\bmcmgr.cmd -d $Device bios set BootMode Legacy --dry-run
+.\bmcmgr.cmd -d $Device bios pending -o json
+```
+
+預覽後 `Pending` 應為 `{}`。`MemoryFrequency` 唯讀，嘗試修改會回傳 2。
+
+### 2. 暫存變更
+
+執行第一行後，依序輸入 `set` 和 `127.0.0.1`，各按 Enter。接著確認 `get` 仍顯示 `UEFI`，而 `pending` 顯示 `Legacy`。
+
+```powershell
+.\bmcmgr.cmd -d $Device bios set BootMode Legacy
+.\bmcmgr.cmd -d $Device bios get BootMode
+.\bmcmgr.cmd -d $Device bios pending
+```
+
+### 3. 讓模擬設備重新開機
+
+保持視窗 A 的 Python 程序執行。下列第一行需輸入 `restart` 和 `127.0.0.1`。重啟後 `BootMode` 應為 `Legacy`，`Pending` 應清空。關機後再開機也會套用設定，單獨關機不會套用。
+
+```powershell
+.\bmcmgr.cmd -d $Device power restart
+.\bmcmgr.cmd -d $Device bios get BootMode
+.\bmcmgr.cmd -d $Device bios pending
+```
+
+### 4. 還原預設值
+
+先檢查預覽。還原會覆蓋全部可寫屬性的待套用值。第二行依序輸入 `reset-default` 和 `127.0.0.1`，再依上一步確認重啟。最後確認 `BootMode` 回到 `UEFI`。
+
+```powershell
+.\bmcmgr.cmd -d $Device bios reset-default --dry-run
+.\bmcmgr.cmd -d $Device bios reset-default
+.\bmcmgr.cmd -d $Device bios pending
+.\bmcmgr.cmd -d $Device power restart
+.\bmcmgr.cmd -d $Device bios get BootMode
+```
+
+關閉 Python 程序會清除全部模擬狀態，包括仍未套用的設定。
+
+## Phase 7.1 網路設定練習
+
+1. 依下方「開始前」啟動一台模擬器。使用「視窗 B 重新註冊」的步驟取得 `$Device`，確認目標為本次的 `127.0.0.1`。
+2. 在視窗 B 查詢初始值，預覽後再次讀取。新啟動的模擬器預設 `VLANEnable` 為 `false`，預覽後仍為 `false`。
+
+```powershell
+.\bmcmgr.cmd -d $Device network info
+.\bmcmgr.cmd -d $Device network vlan
+.\bmcmgr.cmd -d $Device network set vlan 42 --dry-run
+.\bmcmgr.cmd -d $Device network vlan
+```
+
+3. 執行下列第一行，核對變更後依序輸入 `set` 和 `127.0.0.1`，各按 Enter。任一步輸入不符會取消。第二行應顯示 `VLANEnable` 為 `true`、`VLANId` 為 `42`。
+
+```powershell
+.\bmcmgr.cmd -d $Device network set vlan 42
+.\bmcmgr.cmd -d $Device network vlan -o json
+```
+
+4. 也可預覽其他設定。只有模擬器記憶體會改變，電腦網卡與連線位址保持原狀。重新啟動會還原所有模擬值。
+
+```powershell
+.\bmcmgr.cmd -d $Device network set hostname lab-bmc --dry-run
+.\bmcmgr.cmd -d $Device network set dhcp off --dry-run
+.\bmcmgr.cmd -d $Device network set ntp off --dry-run
+```
+
 ## 開始前
 
 在原始碼目錄可用 `python simulator/redfish.py --port 8443`。使用 Windows 測試 ZIP 時，請在解壓目錄執行 `.\runtime\python\python.exe simulator/redfish.py --port 8443`。

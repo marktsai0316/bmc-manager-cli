@@ -5,13 +5,13 @@
 解壓前，在專案根目錄用 PowerShell 比對兩行輸出的 SHA256。若不同，請停止解壓並確認兩個檔案來自同一次建置。
 
 ```powershell
-(Get-FileHash .\dist\bmcmgr-windows-x64-0.6.0-dev.1.zip -Algorithm SHA256).Hash
-Get-Content .\dist\bmcmgr-windows-x64-0.6.0-dev.1.sha256
+(Get-FileHash .\dist\bmcmgr-windows-x64-0.7.0-dev.2.zip -Algorithm SHA256).Hash
+Get-Content .\dist\bmcmgr-windows-x64-0.7.0-dev.2.sha256
 ```
 
 在解壓目錄執行 `.\bmcmgr.cmd --version`。測試包內的 Bash 與 Python 分別位於 `runtime\usr\bin\bash.exe` 和 `runtime\python\python.exe`。
 
-## Phase 6 本機測試 ZIP
+## Phase 7.2 本機測試 ZIP
 
 在 Windows x64 使用 Python 3.12 執行 `python packaging/windows.py`，產生 dist 目錄下的 ZIP 和 SHA-256。建置時需預設位置的 Git for Windows、本機 jq.exe、已建置的 Windows Vault helper。用 `python tests/portable.py` 解壓至暫存資料夾，以隔離 PATH 驗證。套件含 Bash、必要工具、Python、SQLite、OpenSSL、jq 與 Vault helper。需系統 curl 支援 header_json，DPAPI 仍依賴 Windows PowerShell。
 

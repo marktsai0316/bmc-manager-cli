@@ -63,6 +63,14 @@ bmcmgr_ops_read() {
 
 bmcmgr_ops_route() {
 	local hw_module=$1 hw_action=$2 change='' rc=0 n=0 watching=''
+	if [[ $1 == bios ]]; then
+		bmcmgr_bios_route "$@"
+		return
+	fi
+	if [[ $1 == network ]]; then
+		bmcmgr_network_route "$@"
+		return
+	fi
 	[[ $# -le 2 && ! $data_file ]] || return 2
 	if [[ $hw_action == watch ]]; then
 		[[ ! $stdin_password ]] || return 2

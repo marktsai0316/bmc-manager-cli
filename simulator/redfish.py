@@ -46,8 +46,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if verb == "GET" and path in s.hardware:
             with s.ops.lock:
                 s.ops.update()
+                if path in s.ops.versions:
+                    return self.send(200, s.hardware[path], ETag=s.ops.etag(path), Allow="GET, PATCH")
                 return self.send(200, s.hardware[path])
-        if verb == "POST" and s.hardware and path in s.actions:
+        patchable = verb == "PATCH" and s.hardware and path in s.ops.versions
+        if patchable or (verb == "POST" and s.hardware and path in s.actions):
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 1024:
@@ -58,6 +61,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError:
                 return self.send(400)
             with s.ops.lock:
+                if patchable:
+                    return self.send(s.ops.patch(path, body, self.headers.get("If-Match")))
                 return self.send(s.ops.post(path, body))
         if path == ROOT:
             return self.send(200, {"RedfishVersion": "1.16.0", "Systems": {"@odata.id": ROOT+"Systems"},
@@ -163,13 +168,14 @@ commonName=supplied
 """)
         cert("req", "-config", "test.cnf", "-new", "-x509", "-nodes", "-newkey", "rsa:2048", "-days", "1",
              "-keyout", "ca.key", "-out", "ca.pem", "-subj", "/CN=LocalTestCA",
-             "-addext", "basicConstraints=critical,CA:TRUE")
+             "-addext", "basicConstraints=critical,CA:TRUE",
+             "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-addext", "subjectKeyIdentifier=hash")
         cert("req", "-config", "test.cnf", "-new", "-nodes", "-newkey", "rsa:2048", "-keyout", "test.key",
              "-out", "test.csr", "-subj", "/CN=localhost")
         san = "DNS:wrong.invalid" if mismatch else "IP:127.0.0.1"
         url = f"http://127.0.0.1:{crls.server_port}/{secrets.token_hex(8)}.crl"
         Path(folder, "ext").write_text("subjectAltName="+san+"\nextendedKeyUsage=serverAuth\n"
-                                       "crlDistributionPoints=URI:"+url+"\n")
+                                       "authorityKeyIdentifier=keyid:always\ncrlDistributionPoints=URI:"+url+"\n")
         Path(folder, "index").touch()
         Path(folder, "serial").write_text("01\n")
         dates = ["-startdate", "200101000000Z", "-enddate", "210101000000Z"] if expired else ["-days", "1"]

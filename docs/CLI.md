@@ -1,6 +1,56 @@
 # bmcmgr 命令參考
 
-上半部列出 0.6.0-dev.1 可用命令。各階段進度見[路線圖](ROADMAP.md)。
+## Phase 7.2 BIOS
+
+使用 `bmcmgr -d ALIAS bios 子命令`。預設為表格，加上 `-o json` 可讀取結構化結果。此版要求單一 System。
+
+| 子命令 | 用途 |
+| --- | --- |
+| `info` | 顯示系統 ID、BIOS 版本與屬性登錄表 ID |
+| `attributes` | 顯示目前生效的全部屬性 |
+| `get NAME` | 查詢單一屬性的生效值 |
+| `registry` | 顯示名稱、唯讀狀態、預設值與允許值 |
+| `pending` | 顯示等待下次開機套用的變更，空物件代表沒有差異 |
+| `set NAME VALUE` | 暫存單一屬性，改回目前值可撤銷該項變更 |
+| `reset-default` | 以所有可寫屬性的預設值覆蓋待套用設定 |
+
+模擬器屬性名稱與值區分大小寫。每列第一個值是預設值。
+
+| 屬性 | 值 |
+| --- | --- |
+| `BootMode` | `UEFI`、`Legacy` |
+| `HyperThreading`、`VirtualizationTechnology`、`TurboMode` | `Enabled`、`Disabled` |
+| `SecureBoot` | `Disabled`、`Enabled` |
+| `PowerProfile` | `Balanced`、`Performance`、`PowerSaving` |
+| `MemoryFrequency` | `4800`（唯讀） |
+
+這些欄位是模擬資料，不代表特定廠牌支援的組合。寫入僅限 `127.0.0.1` 的 Redfish 1.16.0 模擬器。兩個寫入命令都支援 `--dry-run`。實際操作需確認動作與主機，使用 PATCH 和 If-Match，稽核摘要送至 stderr。`accepted` 代表已接受設定，請在重新開機前後用 `pending` 和 `get` 驗證。權限不足回傳 5、版本衝突回傳 11、取消回傳 12。斷線或逾時應先查詢待套用設定，程式不會自動重送。
+
+## Phase 7.1 網路查詢與模擬設定
+
+使用 `bmcmgr -d ALIAS network 子命令`，預設輸出表格，加入 `-o json` 取得結構化資料。此版要求單一 Manager。
+
+| 子命令 | 回傳內容 |
+| --- | --- |
+| `info` | 各介面摘要及 NTP |
+| `interface`、`mac` | 介面狀態與速率、MAC 位址 |
+| `ipv4`、`ipv6` | 各介面的位址清單 |
+| `dns`、`hostname` | DNS 伺服器、主機名稱與 FQDN |
+| `vlan`、`dhcp` | VLAN 設定、DHCPv4 與 DHCPv6 狀態 |
+| `ntp` | NTP 開關與伺服器清單 |
+
+`network set` 限 `127.0.0.1`、模擬器標記與 Redfish 1.16.0。每次設定一項，介面設定限單一 `eth0`。IPv4、IPv6、MAC、DNS 與 NTP 伺服器位址僅供查詢。
+
+| 參數 | 可用值 |
+| --- | --- |
+| `set hostname NAME` | 1–63 個英數字或連字號，首尾須為英數字 |
+| `set dhcp on` 或 `set dhcp off` | 切換 DHCPv4 |
+| `set vlan ID` 或 `set vlan off` | 1–4094 的十進位整數或關閉 |
+| `set ntp on` 或 `set ntp off` | 啟用或停用 NTP |
+
+加 `--dry-run` 檢查資源、PATCH 能力和 ETag，回傳 `Target`、`Change` 與 `Status`。實際寫入需互動確認兩次，使用 If-Match，稽核摘要輸出至 stderr。權限不足回傳 5，版本衝突回傳 11，取消回傳 12。斷線或逾時請先查詢最新狀態，程式不會自動重送 PATCH。
+
+上半部列出 0.7.0-dev.2 可用命令。各階段進度見[路線圖](ROADMAP.md)。
 
 ## 0.6.0-dev.1 電源、健康、日誌及診斷
 

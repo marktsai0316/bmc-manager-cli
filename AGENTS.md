@@ -3,7 +3,7 @@
 ## 1. 專案與工作邊界
 - 本專案名稱 BMC Manager CLI，命令唯一名稱 `bmcmgr`；不得改回 bmcctl。
 - 以 [plan.md](plan.md) 為需求基準，[architecture.md](architecture.md) 為架構基準，[SECURITY.md](SECURITY.md) 為安全硬限制；專項文件提供詳細契約。
-- 目前為 Phase 6 開發版，功能狀態見 [測試記錄](docs/TESTING.md)。修改任何功能程式碼、資料庫 migration、對外 API、Git push、Release 或操作真實設備前，先列出變更範圍、影響及測試方案，取得使用者確認。確認範圍外的工作另行詢問。
+- 目前為 Phase 7.2 開發版，功能狀態見 [測試記錄](docs/TESTING.md)。修改任何功能程式碼、資料庫 migration、對外 API、Git push、Release 或操作真實設備前，先列出變更範圍、影響及測試方案，取得使用者確認。確認範圍外的工作另行詢問。
 - 不得擅自修改已確認架構、功能、CLI 命令、相容性、依賴及安全策略。遇衝突先說明並請確認；最新明確使用者指示優先。
 - 不建立或推送 Repository、不執行真實 BMC 寫入、不修改設備帳號或電源，除非使用者明確批准該動作與目標。
 

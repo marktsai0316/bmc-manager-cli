@@ -61,3 +61,23 @@ setup() {
 @test "T01 dependency availability" {
 	bash "$cli" diag dependencies -o json | jq -e '.results[0].data.jq=="available"'
 }
+
+@test "T08 network syntax and simulator boundary" {
+	run bash "$cli" network --help
+	[ "$status" = 0 ]
+	[[ $output == *hostname* ]]
+	run bash "$cli" -H 127.0.0.1 network set vlan 4095 --dry-run
+	[ "$status" = 2 ]
+	run bash "$cli" -H example.invalid network set dhcp off --dry-run
+	[ "$status" = 6 ]
+}
+
+@test "T08 BIOS arguments and simulator boundary" {
+	run bash "$cli" bios --help
+	[ "$status" = 0 ]
+	[[ $output == *reset-default* ]]
+	run bash "$cli" -H 127.0.0.1 bios set BootMode
+	[ "$status" = 2 ]
+	run bash "$cli" -H example.invalid bios reset-default --dry-run
+	[ "$status" = 6 ]
+}

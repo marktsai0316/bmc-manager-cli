@@ -26,6 +26,12 @@ bmcmgr_rf_write() {
 		bmcmgr_rf_get "$uri" || return $?
 		tag=$(printf '%s\n%s\n' "$headers" "$response" | jq -rs '.[0].etag[0] // .[1]["@odata.etag"] // ""') || return 11
 		[[ $tag =~ ^(W/)?\"[0-9A-Za-z._:-]+\"$ ]] || return 11
+		if [[ $hw_module == network || $hw_module == bios ]]; then
+			printf '%s' "$headers" | jq -e '.allow|join(",")|split(",")|map(gsub(" ";""))|index("PATCH")!=null' >/dev/null || return 6
+		fi
+		if [[ $hw_module == network ]]; then
+			printf '%s\n%s\n' "$response" "$payload" | jq -es '.[0] as $doc | .[1] | all(paths(scalars); . as $p | ($doc|getpath($p))!=null)' >/dev/null || return 6
+		fi
 		if [[ $method == PUT ]]; then
 			allow=$(printf '%s' "$headers" | jq -er '.allow|join(",")|split(",")|map(gsub(" ";""))|index("PUT")') || return 6
 			[[ $allow ]] || return 6
@@ -132,7 +138,7 @@ bmcmgr_rf_route() {
 	esac
 	command_id="$1 $2"
 	if [[ $method == GET ]]; then
-		[[ (! $preview || $hw_module == power || $hw_module == log) && ! $data_file ]] || return 2
+		[[ (! $preview || $hw_module == power || $hw_module == log || $hw_module == network || $hw_module == bios) && ! $data_file ]] || return 2
 	else
 		[[ $username && ! $stdin_password ]] || return 2
 		[[ $method != DELETE || ! $data_file ]] || return 2
