@@ -3,3 +3,4 @@ bin/bmcmgr text eol=lf
 *.bats text eol=lf
 VERSION text eol=lf
 *.jq text eol=lf
+*.cmd text eol=crlf

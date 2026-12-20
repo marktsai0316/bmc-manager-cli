@@ -5,6 +5,17 @@
 **Phase 1 開發版 0.1.0** 已提供本機 CLI。尚未發布，無設備連線或寫入功能。
 
 ## 從原始碼執行
+Windows 已安裝 Git for Windows 時，可在專案根目錄用 PowerShell 或 CMD 執行以下命令。
+
+```powershell
+.\bmcmgr.cmd --version
+.\bmcmgr.cmd --help
+.\bmcmgr.cmd diag dependencies
+.\bmcmgr.cmd config list -o json
+```
+
+啟動檔優先使用專案的 `runtime\bin\bash.exe`，再查找系統或個人預設安裝位置的 Git Bash。開發版尚未附帶 runtime。參數遵循 CMD 的引號與展開規則，請勿傳入密碼或不受信任的命令字串。
+
 在專案根目錄使用 Bash 5+（Windows 可使用 Git Bash）。
 
 ```bash

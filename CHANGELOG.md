@@ -2,6 +2,8 @@
 
 ## [Unreleased] — Phase 1（0.1.0 開發版）
 
+- 新增 Windows 啟動檔 `bmcmgr.cmd` 與 PowerShell、CMD 測試 `tests/windows.ps1`。
+
 - 新增 Bash 入口、參數解析、本機設定查詢、依賴診斷及 table/json 輸出。
 - 新增 T01 測試、離線 Service Root fixture 與 GitHub Actions 工作流程。
 
