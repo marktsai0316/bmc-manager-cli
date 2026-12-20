@@ -45,6 +45,20 @@ with tempfile.TemporaryDirectory() as tmp:
         assert check("-d",alias,"storage","raid")["RAID"][0]["RAIDType"]=="RAID5"
         assert check("-d",alias,"user","list")["Accounts"][0]["UserName"]=="tester"
         assert check("-d",alias,"user","add","demo","Operator","--dry-run")["Status"]=="preview"
+        assert check("-d",alias,"firmware","status")["PreflightOnly"] is False
+        assert len(check("-d",alias,"firmware","inventory")["Firmware"])==6
+        preview = check("-d",alias,"firmware","update","--target","bmc","--file",
+                        "simulator/firmware/bmc.bin","--dry-run")
+        blocked = subprocess.run([str(work/"bmcmgr.cmd"),"-d",alias,"firmware","update","--target","bmc",
+                                  "--file", "simulator/firmware/bmc.bin","--wait"], cwd=work,env=env,
+                                 stdin=subprocess.DEVNULL,capture_output=True,timeout=90)
+        assert blocked.returncode == 9, (blocked.returncode,blocked.stderr)
+        assert preview["NewVersion"]=="2.11" and preview["Uploaded"] is False
+        assert check("-d",alias,"task","wait","3")["TaskState"]=="Completed"
+        assert check("-d",alias,"task","cancel","2","--dry-run")["Status"]=="preview"
+        assert check("-d",alias,"task","status","2")["TaskState"]=="Running"
+        assert check("-d",alias,"media","insert","--url","https://media.example.test/os.iso","--dry-run")["Status"]=="preview"
+        assert not check("-d",alias,"media","status")["Media"][0]["Inserted"]
         assert check("-d",alias,"health")["Overall"]=="OK"
         assert check("-d",alias,"log","list")["Events"]
         assert check("-d",alias,"power","off","--dry-run")["Status"]=="preview"

@@ -1,5 +1,70 @@
 # bmcmgr 命令參考
 
+## Phase 8.4 Virtual Media
+
+| 命令 | 用途 |
+|---|---|
+| `media list` | 列出光碟機、媒體類型與掛載狀態 |
+| `media status` | 另顯示檔名、寫入保護、連線方式與健康 |
+| `media insert --url https://media.example.test/os.iso [--dry-run]` | 模擬掛載唯讀 ISO |
+| `media eject [--dry-run]` | 模擬卸載 |
+| `health media` | 查詢光碟機健康，亦納入 `health` |
+
+使用 `-d ALIAS` 指定設備，支援 `-o table` 和 `-o json`。查詢要求單一提供 VirtualMedia 的管理控制器。寫入限 `127.0.0.1` 的本機模擬器 CD1。URL 只接受 HTTPS、一般主機名和簡單 ASCII 路徑，不接受帳密、查詢字串、片段或百分比編碼。不要將機密放進命令列。
+
+預覽只讀取資源，不接受登入選項。已掛載時不能覆寫，空機不能卸載（結束碼 6）。寫入須在終端確認動作與主機，使用 If-Match 檢查版本，完成後回讀。稽核輸出至 stderr，省略 URL。斷線或逾時先查 `media status`。詳見[模擬測試](SIMULATOR.md)。
+
+## Phase 8.3 Firmware 模擬更新
+
+`firmware update --target bmc --file simulator/firmware/bmc.bin --wait` 適用於本機 Redfish 1.16.0 模擬器。BIOS 目標使用 `--target bios` 與 `simulator/firmware/bios.bin`。必須在 `--dry-run` 和 `--wait` 中擇一。預檢不會建立工作。
+
+`--wait` 會核對模擬器標記、廠商、型號、檔案 SHA256、版本、UpdateService、TaskService 和執行中工作。每次只允許一個韌體更新。使用互動終端依序確認目標元件與主機，管理員模式需加入 `-u tester` 或其他 Administrator 帳號。不可使用 `--yes` 或 `--password-stdin`。模擬器專屬介面只接收目標、版本與指紋，`Uploaded` 固定為 false。程式不呼叫實機更新介面。
+
+使用 `--interval` 和 `--wait-timeout` 控制輪詢，預設分別為 2 秒與 300 秒。確認提示、工作進度、稽核及關聯識別碼送至 stderr。`-o json` 的最終結果位於 `results[0].data`。中斷追蹤不會停止更新工作，韌體工作不接受取消。
+
+| Status | 意義及處理 |
+| --- | --- |
+| `preview` | 只完成預檢，未建立工作 |
+| `Verified` | 工作 Completed，回讀的 `ObservedVersion` 與 `NewVersion` 相符，回傳 0 |
+| `Failed` | 工作失敗，查看 `Message`，回傳 11 |
+| `Mismatch` | 工作完成但回讀版本不符，回傳 11 |
+| `Unknown` | 無法確認結果。斷線回傳 3，等待逾時回傳 7，無法驗證回應時可回傳 11 |
+
+若無法取得 `TaskId`，先查 `task list`。已知 ID 時可用 `task wait ID` 繼續追蹤，再查 `firmware inventory` 核對版本。`firmware status` 的 `ActiveTask` 為進行中工作 ID，閒置時為 null。
+
+## Phase 8.2 Task
+
+使用 `bmcmgr -d ALIAS task 子命令`。工作 ID 必須是 TaskService 集合成員 URI 的末段，限 1–64 個英數字、點、底線或連字號，開頭須為英數字。
+
+| 子命令 | 行為 |
+| --- | --- |
+| `list` | 列出工作名稱、狀態、進度、訊息與模擬器宣告的取消能力 |
+| `status ID` | 讀取一次。成功查到失敗的工作仍回傳 0，實際狀態見 `TaskState` |
+| `wait ID` | 追蹤至結束，只有 `Completed` 代表成功。失敗、已取消或無法辨識的狀態回傳 11 |
+| `cancel ID --dry-run` | 檢查可取消狀態、DELETE 能力與 ETag，不送出 DELETE |
+| `cancel ID` | 互動確認後使用 If-Match，送出一次取消請求並查詢結果 |
+
+`--interval` 是輪詢間隔（預設 2 秒），`--wait-timeout` 是開始輪詢後的等待上限（1–86400 秒，預設 300 秒）。`-t` 仍是單次 HTTP 請求的逾時秒數。輪詢期間不重試暫時性 HTTP 錯誤。進度送到 stderr，`-o json` 在 stdout 只輸出一份最終結果。`PercentComplete` 為 null 時進度顯示問號。
+
+Ctrl+C 只中止本機等待，回傳 12。連線中斷或逾時可能無法得知工作結果，`wait` 和 `cancel` 均以錯誤碼 3（連線失敗）或 7（逾時）及 `TaskState=Unknown` 表示。請先查詢狀態，不要重送取消請求。取消僅支援 `127.0.0.1` 的 Redfish 1.16.0 模擬器，稽核摘要送至 stderr。
+
+## Phase 8.1 Firmware
+
+使用 `bmcmgr -d ALIAS firmware 子命令`。預設輸出表格，加 `-o json` 取得結構化資料。
+
+| 子命令 | 用途 |
+| --- | --- |
+| `inventory` | 從 UpdateService 的 FirmwareInventory 查詢元件、廠商、版本、可更新標記與健康狀態 |
+| `bmc`、`bios` | 依元件 ID 比對 BMC 或 BIOS，不分大小寫。缺少或有多筆符合時回傳 6 |
+| `status` | 查詢服務啟用狀態、健康、映像大小上限與模擬器預檢能力 |
+| `update --target bmc --file FILE --dry-run` | 本機預檢。目標也可使用 `bios` |
+
+預檢僅允許 `127.0.0.1` 的 Redfish 1.16.0 模擬器，不接受登入參數，僅發送 GET。單獨預檢請指定 `--dry-run`。8.3 模擬器顯示 `PreflightOnly=false`，表示也提供模擬更新。`Updateable` 不代表 CLI 能執行更新。
+
+只接受與內建 SHA256 相符的本機一般檔案，大小必須在 1 至 1,048,576 位元組之間，也須符合服務上限。檔案旁的校驗檔不作為信任依據。預檢以單一系統的廠商及型號核對測試檔，檢查服務與元件健康、目標能力，並用兩段數字比較版本。相同版本、降版或無法判讀的版本均拒絕。
+
+成功時 `Status=preview` 且 `Uploaded=false`。稽核摘要輸出至 stderr。檔案不存在、校驗或目標錯誤回傳 2，不相容或能力不足回傳 6，異常回應回傳 11。真實簽章、廠商相容性與更新結果不在本版驗證範圍。
+
 ## Phase 7.5 User
 
 使用 `bmcmgr -d ALIAS user list` 查詢帳號。表格或 `-o json` 只列出 `Id`、`UserName`、`RoleId`、`Enabled`。變更命令的格式為 `bmcmgr -d ALIAS -u ADMIN user 動作 目標帳號 [角色]`。
@@ -101,7 +166,7 @@
 
 加 `--dry-run` 檢查資源、PATCH 能力和 ETag，回傳 `Target`、`Change` 與 `Status`。實際寫入需互動確認兩次，使用 If-Match，稽核摘要輸出至 stderr。權限不足回傳 5，版本衝突回傳 11，取消回傳 12。斷線或逾時請先查詢最新狀態，程式不會自動重送 PATCH。
 
-上半部列出 0.7.0-dev.5 可用命令。各階段進度見[路線圖](ROADMAP.md)。
+上半部列出 0.8.0-dev.4 可用命令。各階段進度見[路線圖](ROADMAP.md)。
 
 ## 0.6.0-dev.1 電源、健康、日誌及診斷
 
@@ -245,7 +310,7 @@ bmcmgr -d server01 boot override pxe --dry-run
 bmcmgr -d server01 bios get BootMode
 bmcmgr -d server01 bios set BootMode UEFI --dry-run
 bmcmgr -d server01 media insert --url https://media.example.test/os.iso --dry-run
-bmcmgr -d server01 firmware update --target bmc --file bmc.bin --dry-run
+bmcmgr -d server01 firmware update --target bmc --file simulator/firmware/bmc.bin --dry-run
 bmcmgr --group production health --parallel 16
 bmcmgr --rack rack01 inventory -o csv
 bmcmgr --all health

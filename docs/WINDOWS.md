@@ -1,6 +1,6 @@
 # BMC Manager CLI｜Windows PowerShell 使用手冊
 
-**0.7.0-dev.3 · Phase 7.3 開發版**　適用於 Windows x64。操作範例使用本機 Redfish 模擬器。實體 BMC 的相容性尚未驗收。本版沒有 IPMI、SSH、批次管理、SSDP 或 IP 網段探索命令。
+**0.8.0-dev.4 · Phase 8.4 開發版**　適用於 Windows x64。操作範例使用本機 Redfish 模擬器。實體 BMC 的相容性尚未驗收。本版沒有 IPMI、SSH、批次管理、SSDP 或 IP 網段探索命令。
 
 第一次使用請依序完成第 1、2 節。已有 `demo01` 卻遇到 TLS 錯誤，可直接看第 3 節。各節的 PowerShell 範例都從含 `bmcmgr.cmd` 的目錄執行。表格中的大寫參數是要替換的值，方括號表示選填，請勿照打括號。
 
@@ -46,7 +46,7 @@ python -c "import sqlite3; print(sqlite3.sqlite_version)"
 使用同次建置且來源可信的 ZIP 和 SHA-256 檔。在存放檔案的目錄中執行。目的目錄請選空白的新目錄。測試包尚未簽章，雜湊比對只能確認檔案與提供的摘要相符。
 
 ```powershell
-$Base = 'bmcmgr-windows-x64-0.7.0-dev.3'
+$Base = 'bmcmgr-windows-x64-0.8.0-dev.4'
 $Expected = ((Get-Content "$Base.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash "$Base.zip" -Algorithm SHA256).Hash -ne $Expected) {
     throw 'SHA-256 不符，停止解壓'
@@ -392,7 +392,7 @@ if (-not (Test-Path -LiteralPath $CA -PathType Leaf)) { throw 'CA 檔案不存�
 <a id="boot"></a>
 ## 11. 開機順序與指定開機目標
 
-本章適用於 Phase 7.3 開發版。若 `boot --help` 未列出下列命令，請先用 `--version` 確認版本。Phase 7.2 尚未提供此功能。
+本章適用於 Phase 8.4 開發版。若 `boot --help` 未列出下列命令，請先用 `--version` 確認版本。Phase 7.2 尚未提供此功能。
 
 ```powershell
 .\bmcmgr.cmd -d $Device boot status

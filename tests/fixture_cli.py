@@ -26,6 +26,10 @@ def invoke(server, ca, args, code=0, answer=None, table=False):
             os.close(master)
             os.close(slave)
     assert p.returncode == code, (args, p.returncode, err, output)
+    if args.startswith(("media insert", "media eject")):
+        assert b"media.example.test" not in output + err and b"secret" not in output + err
+        if code != 2:
+            assert b"command=media." in err and f"exit={code}".encode() in err, err
     if args.startswith(("boot override ", "network set ", "bios set ", "bios reset-default")) and code != 2:
         prefix = args.split()[0].encode()
         assert b"command=" + prefix + b"." in err and f"exit={code}".encode() in err, err

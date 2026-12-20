@@ -17,6 +17,7 @@ def rollup:
 def summary: map(.Status.HealthRollup // .Status.Health) | rollup;
 add |
 if $module=="health" then
+  (if (.VirtualMedia|length)>0 then {Media:(.VirtualMedia|summary)} else {} end) +
   {System:((.Systems//[])|summary),BMC:((.Managers//[])|summary),
    CPU:((.Processors//[])|summary),Memory:((.Memory//[])|summary),
    Storage:((.Storage//[])|summary),

@@ -75,12 +75,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with s.ops.lock:
                 if ("Authorization" in self.headers or "X-Auth-Token" in self.headers) and not s.accounts.actor(self.headers):
                     return self.send(401)
+                s.tasks.advance()
+                if path in s.tasks.versions:
+                    s.tasks.refresh(path)
+                    return self.send(200, s.hardware[path], **s.tasks.headers(path))
+                if path == s.drive:
+                    return self.send(200, s.media.drive, ETag=s.media.etag)
                 s.ops.update()
                 if path in s.ops.versions:
                     return self.send(200, s.hardware[path], ETag=s.ops.etag(path), Allow="GET, PATCH")
                 return self.send(200, s.hardware[path])
+        if verb == "DELETE" and s.hardware and path in s.tasks.versions:
+            with s.ops.lock:
+                if s.accounts.managed or "Authorization" in self.headers or "X-Auth-Token" in self.headers:
+                    actor = s.accounts.actor(self.headers)
+                    if not actor:
+                        return self.send(401)
+                    if s.accounts.rows[actor]["RoleId"] == "ReadOnly":
+                        return self.send(403)
+                return self.send(s.tasks.cancel(path, self.headers.get("If-Match")))
         patchable = verb == "PATCH" and s.hardware and path in s.ops.versions
-        if patchable or (verb == "POST" and s.hardware and path in s.actions):
+        if patchable or (verb == "POST" and s.hardware and path in (*s.actions, s.simulate)):
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 1024:
@@ -97,6 +112,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         return self.send(401)
                     if s.accounts.rows[actor]["RoleId"] == "ReadOnly":
                         return self.send(403)
+                    if path == s.simulate and s.accounts.rows[actor]["RoleId"] != "Administrator":
+                        return self.send(403)
+                if path in s.media.actions:
+                    code = s.media.post(path, body, self.headers.get("If-Match"))
+                    if code == 204 and s.media.scenario == "disconnect":
+                        self.close_connection = True
+                        return
+                    return self.send(code)
+                if path == s.simulate:
+                    code, uri = s.tasks.submit(body)
+                    if code != 202:
+                        return self.send(code)
+                    if s.tasks.scenario == "disconnect":
+                        self.close_connection = True
+                        return
+                    return self.send(202, {"@odata.id":uri}, Location=uri, Retry_After="1")
                 if patchable:
                     return self.send(s.ops.patch(path, body, self.headers.get("If-Match")))
                 return self.send(s.ops.post(path, body))
@@ -173,7 +204,7 @@ class Revocations(http.server.BaseHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def fixture(expired=False, mismatch=False, port=0, hardware=0, faults=(), admin_password=None):
+def fixture(expired=False, mismatch=False, port=0, hardware=0, faults=(), admin_password=None, firmware_scenario="success", media_scenario="success"):
     with tempfile.TemporaryDirectory() as folder, http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0), Revocations) as crls:
         ca = Path(folder) / "ca.pem"
@@ -229,15 +260,23 @@ commonName=supplied
             if hardware:
                 if __package__:
                     from .hardware import resources
+                    from .tasks import Tasks, SIMULATE
+                    from .media import Media, DRIVE
                     from .operations import Operations, RESET, CLEAR
                 else:
                     from hardware import resources
+                    from tasks import Tasks, SIMULATE
+                    from media import Media, DRIVE
                     from operations import Operations, RESET, CLEAR
                 server.hardware = resources(hardware)
+                server.tasks = Tasks(server.hardware, firmware_scenario)
+                server.simulate = SIMULATE
                 server.accounts = Accounts(server.hardware, admin_password)
                 admin_password = None
                 server.ops = Operations(server.hardware, faults)
-                server.actions = (RESET, CLEAR)
+                server.media = Media(server.ops, media_scenario)
+                server.drive = DRIVE
+                server.actions = (RESET, CLEAR, *server.media.actions)
             # 延後至工作執行緒才交握，避免閒置連線阻塞 shutdown。
             server.socket = ctx.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
             server.token, server.password = None, None if hardware else secrets.token_hex(20) + '"\\! $'
@@ -285,6 +324,10 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--fault", choices=["cpu","fan","psu","drive"], action="append", default=[])
     parser.add_argument("--admin-prompt", action="store_true", help="Set temporary tester password interactively")
+    parser.add_argument("--media-scenario", choices=["success", "failure", "denied", "disconnect"],
+                        default="success", help="Virtual media action result")
+    parser.add_argument("--firmware-scenario", choices=["success", "failure", "disconnect", "timeout"],
+                        default="success")
     options = parser.parse_args()
     admin = None
     if options.admin_prompt:
@@ -305,7 +348,9 @@ if __name__ == "__main__":
     with contextlib.ExitStack() as stack:
         try:
             instances = [stack.enter_context(fixture(port=options.port+i if options.port else 0,
-                                                     hardware=i+1, faults=options.fault, admin_password=admin))
+                                                     hardware=i+1, faults=options.fault, admin_password=admin,
+                                                     firmware_scenario=options.firmware_scenario,
+                                                     media_scenario=options.media_scenario))
                          for i in range(options.count)]
             admin = None
         except OSError as exc:

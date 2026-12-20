@@ -1,5 +1,237 @@
 # BMC 模擬器測試教學
 
+## Phase 8.4 虛擬光碟與一次性開機
+
+1. 在 PowerShell 視窗 A 啟動模擬器。使用 ZIP 時將 `python` 換成 `.\runtime\python\python.exe`。
+
+```powershell
+python simulator/redfish.py --port 8443 --media-scenario success
+```
+
+2. 在視窗 B 登錄本次清單，確認設備是 `127.0.0.1:8443`。若有舊憑證，先核對清單再確認更新。
+
+```powershell
+$Manifest = (Read-Host '貼上本次 instances.json 完整路徑').Trim('"')
+$Saved = .\bmcmgr.cmd discover --simulator "$Manifest" --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw '探索失敗' }
+$Device = $Saved.results[0].data.candidates[0].alias
+if (-not $Device) { throw '沒有可用設備' }
+.\bmcmgr.cmd device info $Device
+```
+
+3. 逐行執行。預覽不改變狀態。正式模擬掛載時依序輸入 `insert`、`127.0.0.1`，各按 Enter。確認 `Inserted=true` 且檔名為 `os.iso` 才繼續。
+
+```powershell
+.\bmcmgr.cmd -d $Device media list
+.\bmcmgr.cmd -d $Device media insert --url https://media.example.test/os.iso --dry-run
+.\bmcmgr.cmd -d $Device media insert --url https://media.example.test/os.iso
+.\bmcmgr.cmd -d $Device media status -o json
+```
+
+4. 設定一次性光碟開機再重新啟動。兩次操作分別輸入 `override` 和 `restart`，第二次確認都輸入 `127.0.0.1`。預期 `LastBoot=Cd`。模擬器只記錄開機來源，不讀取 ISO 或安裝系統。
+
+```powershell
+.\bmcmgr.cmd -d $Device boot override cd
+.\bmcmgr.cmd -d $Device power restart
+.\bmcmgr.cmd -d $Device boot status
+```
+
+5. 卸載時輸入 `eject`、`127.0.0.1`。確認 `Inserted=false`，檢查健康與事件。空光碟機重做步驟 4 會回退到 `Hdd` 並記錄警告。
+
+```powershell
+.\bmcmgr.cmd -d $Device media eject --dry-run
+.\bmcmgr.cmd -d $Device media eject
+.\bmcmgr.cmd -d $Device media status
+.\bmcmgr.cmd -d $Device health media
+.\bmcmgr.cmd -d $Device log list
+```
+
+6. 視窗 A 輸入 `q` 按 Enter 停止。測試異常時將步驟 1 的 `success` 換成下列值，重新登錄後執行步驟 3。掛載命令結束後立即查 `$LASTEXITCODE`。
+
+| 情境 | 結束碼 | 預期結果 |
+|---|---|---|
+| `failure` | 11 | 掛載失敗，`health media` 顯示 Warning |
+| `denied` | 5 | 拒絕操作，狀態不變 |
+| `disconnect` | 3 | 模擬器已執行但回覆中斷。先查 `media status`，不要直接重送 |
+
+## Phase 8.3 模擬韌體更新與結果驗證
+
+使用兩個 PowerShell 視窗。僅使用隨附的模擬檔，程式不會上傳檔案或刷寫實機。版本與工作都保存在記憶體，關閉 Python 程序會清除狀態。
+
+### 1. 視窗 A 啟動成功情境
+
+如果舊模擬器仍在執行，先輸入 `q` 並按 Enter。使用測試 ZIP 時，將 `python` 換成 `.\runtime\python\python.exe`。
+
+```powershell
+python simulator/redfish.py --port 8443 --firmware-scenario success
+```
+
+### 2. 視窗 B 重新登錄
+
+使用本次啟動的清單，確認主機是 `127.0.0.1`、連接埠為 `8443`。若程式提示更新 CA，核對新清單和路徑後再確認。
+
+```powershell
+$Manifest = (Read-Host '貼上本次 instances.json 完整路徑').Trim('"')
+$Saved = .\bmcmgr.cmd discover --simulator "$Manifest" --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw '探索失敗' }
+$Device = $Saved.results[0].data.candidates[0].alias
+if (-not $Device) { throw '沒有可用設備' }
+.\bmcmgr.cmd device info $Device
+.\bmcmgr.cmd -d $Device firmware inventory
+```
+
+### 3. 預檢、更新 BMC 並核對結果
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware update --target bmc --file .\simulator\firmware\bmc.bin --dry-run
+.\bmcmgr.cmd -d $Device firmware update --target bmc --file .\simulator\firmware\bmc.bin --wait --interval 2 --wait-timeout 60
+```
+
+第二行也會先執行預檢。確認 BMC 從 2.10 升到 2.11，依序輸入 `bmc` 和 `127.0.0.1`。若使用 `--admin-prompt` 啟動模擬器，第二行要在 `firmware` 前加入 `-u tester`。工作約需 12 秒。預期 `Status=Verified`、`ObservedVersion=2.11`、`Uploaded=false`。
+
+```powershell
+.\bmcmgr.cmd -d $Device task list
+.\bmcmgr.cmd -d $Device firmware bmc
+.\bmcmgr.cmd -d $Device bmc version
+```
+
+第一個模擬更新工作通常是 ID 8。重複更新相同版本會被拒絕。
+
+### 4. 更新 BIOS
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware update --target bios --file .\simulator\firmware\bios.bin --wait
+.\bmcmgr.cmd -d $Device bios info
+```
+
+核對後輸入 `bios` 和 `127.0.0.1`，各按 Enter。預期 BIOS 版本從 1.20 升到 1.21。
+
+### 5. 驗證失敗、斷線與逾時
+
+每個情境都要重新啟動視窗 A，將第一步的 `success` 換成下表參數，再重做步驟 2 與 3。逾時測試請將第三步的 `--wait-timeout 60` 改為 `--wait-timeout 3`。
+
+| 情境 | 預期結果 |
+| --- | --- |
+| `failure` | 進度到 60% 時失敗，狀態為 Exception，BMC 仍為 2.10 |
+| `disconnect` | 接受後中斷回覆，CLI 回傳 3。工作仍會完成，不要再次提交 |
+| `timeout` | 工作約需 120 秒，等待 3 秒後回傳 7，工作繼續進行 |
+
+Ctrl+C 只中止本機等待。遇到 `Unknown` 或中斷時，請保持視窗 A 執行，以工作清單中的實際 ID 取代下方的 8。不要再執行 `firmware update`。
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware status
+.\bmcmgr.cmd -d $Device task list
+.\bmcmgr.cmd -d $Device task wait 8 --wait-timeout 180
+.\bmcmgr.cmd -d $Device firmware inventory
+```
+
+## Phase 8.2 Task 工作管理
+
+使用下方 Phase 8.1 的步驟 1 和 2 啟動模擬器、登錄設備並取得 `$Device`。工作範例由模擬器建立，重新啟動 Python 程序可重設。`firmware update --dry-run` 不會建立或變更任何工作。
+
+| ID | 初始狀態 | 用途 |
+| --- | --- | --- |
+| 1 | New | 首次讀取後約 12 秒完成，包含 `task list` 的讀取 |
+| 2 | Running | 維持 40%，適合驗證逾時、Ctrl+C 和取消 |
+| 3 | Completed | 已完成，進度 100% |
+| 4 | Exception | 模擬失敗，包含錯誤訊息 |
+| 5 | Cancelled | 已取消 |
+| 6 | Running | 不支援取消 |
+| 7 | Unknown | 結果與進度不明 |
+
+### 1. 在視窗 B 觀察進度
+
+```powershell
+.\bmcmgr.cmd -d $Device task wait 1 --interval 2 --wait-timeout 30
+.\bmcmgr.cmd -d $Device task list
+.\bmcmgr.cmd -d $Device task status 4 -o json
+```
+
+第一行預期顯示 `Completed` 和 100%。第三行查看 `Message` 中的失敗原因。若要把最終結果交給 PowerShell，請用 `-o json | ConvertFrom-Json`，保持 stderr 與 stdout 分開。
+
+### 2. 驗證逾時不會取消工作
+
+```powershell
+.\bmcmgr.cmd -d $Device task wait 2 --interval 1 --wait-timeout 3 -o json
+$LASTEXITCODE
+.\bmcmgr.cmd -d $Device task status 2
+```
+
+等待逾時回傳 7，結果為 `Unknown`。重新查詢仍為 `Running`。也可執行 `.\bmcmgr.cmd -d $Device task wait 2`，按 Ctrl+C 停止追蹤，再查詢一次。
+
+### 3. 預覽並取消
+
+```powershell
+.\bmcmgr.cmd -d $Device task cancel 2 --dry-run
+.\bmcmgr.cmd -d $Device task status 2
+.\bmcmgr.cmd -d $Device task cancel 2
+.\bmcmgr.cmd -d $Device task status 2
+```
+
+前兩行不會取消。第三行須核對工作及主機，再依序輸入 `cancel`、`127.0.0.1`，各按 Enter。若以 `--admin-prompt` 啟動，實際取消時請加 `-u tester` 或使用 Operator 帳號。最後應顯示 `Cancelled`。工作 6 的取消預覽會回傳 6。若連線中斷，先用 `task status 2` 查詢結果。
+
+## Phase 8.1 韌體盤點與更新預檢
+
+### 1. 視窗 A 啟動本機模擬器
+
+在專案根目錄執行以下命令。使用 Windows 測試 ZIP 時，將開頭的 `python` 換成 `.\runtime\python\python.exe`。若舊版占用 8443，先在舊視窗輸入 `q` 再按 Enter。
+
+```powershell
+python simulator/redfish.py --port 8443
+```
+
+### 2. 視窗 B 登錄並確認目標
+
+開啟同一目錄，貼上視窗 A 顯示的清單路徑。若出現 CA 更新提示，核對來源後再確認。
+
+```powershell
+$Manifest = (Read-Host '貼上本次 instances.json 完整路徑').Trim('"')
+$Saved = .\bmcmgr.cmd discover --simulator "$Manifest" --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw '探索失敗' }
+$Device = $Saved.results[0].data.candidates[0].alias
+if (-not $Device) { throw '沒有可用設備' }
+.\bmcmgr.cmd device info $Device
+```
+
+### 3. 盤點版本
+
+主機應為 `127.0.0.1`，連接埠為 `8443`。8.3 模擬器的 `PreflightOnly` 為 false，單獨執行預檢仍只會查詢。
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware inventory
+.\bmcmgr.cmd -d $Device firmware bmc
+.\bmcmgr.cmd -d $Device firmware bios
+.\bmcmgr.cmd -d $Device firmware status
+```
+
+| 元件 | 目前版本 | 預檢候選版本 |
+| --- | --- | --- |
+| BMC | 2.10 | 2.11 |
+| BIOS | 1.20 | 1.21 |
+| CPLD | 1.05 | 僅盤點 |
+| RAID Controller | 2.10 | 僅盤點 |
+| NIC | 3.20 | 僅盤點 |
+| PSU | 1.08 | 僅盤點 |
+
+### 4. 分別預檢 BMC 和 BIOS
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware update --target bmc --file .\simulator\firmware\bmc.bin --dry-run -o json
+.\bmcmgr.cmd -d $Device firmware update --target bios --file .\simulator\firmware\bios.bin --dry-run -o json
+.\bmcmgr.cmd -d $Device firmware inventory
+```
+
+確認 `results[0].data` 中的 `Status` 為 `preview`、`Uploaded` 為 false。最後一次盤點的版本應保持不變。隨附的 `.bin` 是 JSON 模擬資料，不能用於實機。
+
+### 5. 驗證目標不符時拒絕
+
+故意將 BIOS 測試檔指定給 BMC，預期 `$LASTEXITCODE` 為 2。此命令不會修改任何檔案。
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware update --target bmc --file .\simulator\firmware\bios.bin --dry-run
+$LASTEXITCODE
+```
+
 ## Phase 7.5 User 帳號管理練習
 
 ### 1. 視窗 A 啟動管理員模式

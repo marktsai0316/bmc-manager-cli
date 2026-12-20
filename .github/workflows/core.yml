@@ -34,6 +34,10 @@ jobs:
       - run: python3 tests/boot.py
       - run: python3 tests/storage.py
       - run: python3 tests/users.py
+      - run: python3 tests/firmware.py
+      - run: python3 tests/tasks.py
+      - run: python3 tests/update.py
+      - run: python3 tests/media.py
       - run: sudo apt-get install -y python3-secretstorage dbus-daemon gnome-keyring
       - run: /usr/bin/python3 tests/secret_service.py
       - run: /usr/bin/python3 tests/prompt.py

@@ -2,7 +2,7 @@
 
 bmcmgr 是以 Bash 5 開發的 Redfish 命令列工具，可登錄 BMC、查詢網路設定與硬體清冊、監控感測器、讀取事件記錄及控制電源。
 
-**Phase 7.5 · `0.7.0-dev.5` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
+**Phase 8.4 · `0.8.0-dev.4` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
 
 [Windows PowerShell 使用手冊](docs/WINDOWS.md) · [模擬器完整教學](docs/SIMULATOR.md) · [命令參考](docs/CLI.md) · [Windows 打包說明](docs/PACKAGING.md) · [變更紀錄](CHANGELOG.md)
 
@@ -121,7 +121,53 @@ if (-not $Device) { throw '未取得設備別名，請確認模擬器仍在執�
 
 預覽不會建立帳號。實際變更限本機模擬器，需以 `--admin-prompt` 啟動並為 `tester` 設定臨時測試密碼。此模式下其他模組的寫入也需登入。請依[帳號管理教學](docs/SIMULATOR.md)重新登錄模擬器後操作。`user` 管理 BMC 帳號，`credential` 管理本機保存的登入資料，兩者不會同步。
 
-### 9. 停止與重新啟動
+### 9. 盤點韌體與預檢測試檔
+
+沿用視窗 B 的 `$Device`，在專案或測試包根目錄執行。
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware inventory
+.\bmcmgr.cmd -d $Device firmware status
+.\bmcmgr.cmd -d $Device firmware update --target bmc --file .\simulator\firmware\bmc.bin --dry-run -o json
+```
+
+預期結果是 `CurrentVersion=2.10`、`NewVersion=2.11`、`Uploaded=false`。這兩個版本是模擬值。預檢只接受隨附的 BMC 或 BIOS 模擬資料檔，不上傳、不刷寫，也不驗證真實廠商映像。請參閱[模擬器教學](docs/SIMULATOR.md)。
+
+### 10. 追蹤模擬工作
+
+沿用視窗 B 的 `$Device`。工作 1 在第一次讀取後約 12 秒完成。工作 2 會持續執行，可用來預覽取消。
+
+```powershell
+.\bmcmgr.cmd -d $Device task list
+.\bmcmgr.cmd -d $Device task wait 1 --interval 2 --wait-timeout 30
+.\bmcmgr.cmd -d $Device task status 2
+.\bmcmgr.cmd -d $Device task cancel 2 --dry-run
+```
+
+按 Ctrl+C 只停止本機追蹤。逾時後用 `task status ID` 查詢最新結果。工作是模擬器預設的範例，韌體預檢不會建立工作。實際取消僅限本機模擬器，詳見[操作教學](docs/SIMULATOR.md)。
+
+### 11. 執行本機韌體模擬更新
+
+確認 `$Device` 指向本次的 `127.0.0.1` 模擬器。執行第一行後核對版本及目標，依序輸入 `bmc`、`127.0.0.1`，各按 Enter。使用管理員模式時請在 `firmware` 前加 `-u tester`。
+
+```powershell
+.\bmcmgr.cmd -d $Device firmware update --target bmc --file .\simulator\firmware\bmc.bin --wait
+.\bmcmgr.cmd -d $Device firmware bmc
+```
+
+`--wait` 會先執行預檢，再建立模擬工作。只有工作完成且回讀版本為 `2.11` 時才顯示 `Verified`。程式不會傳送檔案或刷寫硬體。若斷線或逾時，先用 `task list` 和 `firmware inventory` 確認結果，請勿直接重送。[模擬器教學](docs/SIMULATOR.md)另有 BIOS 與失敗情境。
+
+### 12. 預覽虛擬光碟掛載
+
+```powershell
+.\bmcmgr.cmd -d $Device media list
+.\bmcmgr.cmd -d $Device media insert --url https://media.example.test/os.iso --dry-run
+.\bmcmgr.cmd -d $Device media status
+```
+
+預覽後 `Inserted` 仍為 `false`。完整的[掛載、光碟開機與卸載步驟](docs/SIMULATOR.md)只在本機模擬器執行，不下載 ISO。
+
+### 13. 停止與重新啟動
 
 回到視窗 A，輸入 `q` 再按 Enter，或按 Ctrl+C。看到 `Simulator stopped.` 即表示已停止。重新啟動會產生新的測試憑證，請用新清單重做步驟 2，更新已登錄的 CA 路徑。
 
@@ -211,7 +257,7 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 
 目前只驗證本機回環模擬器。探索僅讀取指定的模擬器清單。設備登錄的憑證 ID 不會自動用於 Redfish 登入。僅操作獲授權的設備，請勿將密碼放在命令列。
 
-下一階段規劃韌體、虛擬媒體及工作管理。其他目標及驗證狀態見 [路線圖](docs/ROADMAP.md) 與 [測試記錄](docs/TESTING.md)。
+下一階段規劃 IPMI、SSH 與 OEM 外掛。其他目標及驗證狀態見 [路線圖](docs/ROADMAP.md) 與 [測試記錄](docs/TESTING.md)。
 
 ## 專案文件與開發
 - [正式計畫](plan.md)、[架構](architecture.md)、[AI Agent 規範](AGENTS.md)、[安全](SECURITY.md)

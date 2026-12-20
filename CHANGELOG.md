@@ -1,6 +1,28 @@
 # Changelog
 
-## [Unreleased] — Phase 7.5（0.7.0-dev.5）
+## [Unreleased] — Phase 8.4（0.8.0-dev.4）
+
+- 新增 `media list/status/insert/eject` 與 `health media`。本機模擬器支援唯讀虛擬光碟、開機事件和故障情境，不下載 ISO。
+
+## Phase 8.3（0.8.0-dev.3）
+
+- `firmware update --wait` 在本機模擬器建立更新工作，追蹤進度並回讀 BMC 或 BIOS 版本。只傳送元件、版本與 SHA256，不傳檔案。
+- 模擬器支援成功、失敗、接受後斷線及長時間執行情境。限制同時一個更新工作。
+- 新增 T09 / V13 模擬更新測試及 PowerShell 操作教學。
+
+## Phase 8.2（0.8.0-dev.2）
+
+- 新增 Task 清單、狀態、等待與取消。模擬器提供七個範例工作。
+- 輪詢支援進度、間隔和等待上限。逾時或 Ctrl+C 不會取消設備工作。
+- 實際取消限本機模擬器，支援預覽、ETag、二次確認與稽核。新增 T09 與 Windows ZIP 驗證。
+
+## Phase 8.1（0.8.0-dev.1）
+
+- 加入 Firmware 盤點、BMC 和 BIOS 版本、UpdateService 狀態與本機預檢。
+- 隨附兩個模擬資料檔。預檢使用固定 SHA256、相容性和版本檢查，只讀取資料，不上傳韌體。
+- 新增 T09 / V13 預檢測試、PowerShell 教學與 Windows 測試包驗證。
+
+## Phase 7.5（0.7.0-dev.5）
 
 - 加入 User 帳號查詢、新增、刪除、啟停、角色及密碼變更。寫入限本機模擬器。
 - 新增 `--admin-prompt` 臨時測試管理員、角色權限、工作階段撤銷、目前登入者與最後一名管理員保護。

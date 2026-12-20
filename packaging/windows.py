@@ -35,9 +35,10 @@ def dlls(z, folder, names, target=runtime):
 
 def build(z):
     for file in ["README.md","VERSION","CHANGELOG.md","bmcmgr.cmd","bin/bmcmgr",
+                 "helpers/firmware.py","simulator/firmware/bmc.bin","simulator/firmware/bios.bin",
                  "helpers/devices.py","helpers/dpapi.ps1","helpers/bmcmgr-vault.exe",
                  "helpers/windows/jq.exe","simulator/redfish.py","simulator/hardware.py",
-                 "simulator/operations.py","simulator/accounts.py"]:
+                 "simulator/operations.py","simulator/accounts.py","simulator/media.py","simulator/tasks.py"]:
         z.write(root/file,file)
     for glob in ("lib/*/*.sh","lib/*/*.jq","database/migrations/*.sql","docs/*.md"):
         for path in (root).glob(glob):

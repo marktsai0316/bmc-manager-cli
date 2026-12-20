@@ -234,6 +234,12 @@ class Operations:
             if mode in ("GracefulRestart", "ForceRestart", "PowerCycle") or (
                     mode == "On" and self.docs[SYSTEM]["PowerState"] == "Off"):
                 self.boot.start()
+                if self.boot.history["LastBoot"] == "Cd":
+                    if self.docs.get(MANAGER + "/VirtualMedia/CD1", {}).get("Inserted"):
+                        self.event("OK", "Booted from virtual CD")
+                    else:
+                        self.boot.history["LastBoot"] = "Hdd"
+                        self.event("Warning", "Virtual CD empty, booted from disk")
                 if self.bios.apply():
                     self.versions[SETTINGS] += 1
                     self.event("OK", "BIOS settings applied")

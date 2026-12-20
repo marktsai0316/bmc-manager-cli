@@ -29,6 +29,9 @@ bmcmgr_rf_write() {
 		if [[ $hw_module == network || $hw_module == bios || $hw_module == boot ]]; then
 			printf '%s' "$headers" | jq -e '.allow|join(",")|split(",")|map(gsub(" ";""))|index("PATCH")!=null' >/dev/null || return 6
 		fi
+		if [[ $hw_module == task ]]; then
+			bmcmgr_task_validate || return $?
+		fi
 		if [[ $hw_module == boot ]]; then
 			bmcmgr_boot_validate || return $?
 		fi
@@ -70,6 +73,14 @@ bmcmgr_rf_execute() (
 	local safe_uri='' status='' renewed='' basic=''
 	trap 'trap - INT TERM; bmcmgr_rf_logout' EXIT
 	trap 'exit 12' INT TERM
+	if [[ $hw_module == media && ($hw_action == insert || $hw_action == eject) && $username ]]; then
+		bmcmgr_rf_get /redfish/v1/ || exit $?
+		bmcmgr_media_simulator || exit 6
+	fi
+	if [[ $fw_wait && $username ]]; then
+		bmcmgr_rf_get /redfish/v1/ || exit $?
+		bmcmgr_firmware_simulator || exit 6
+	fi
 	if [[ $hw_module == user && $hw_action != list ]]; then
 		bmcmgr_rf_get /redfish/v1/ || exit $?
 		bmcmgr_user_simulator || exit 6
@@ -152,7 +163,7 @@ bmcmgr_rf_route() {
 	esac
 	command_id="$1 $2"
 	if [[ $method == GET ]]; then
-		[[ (! $preview || $hw_module == power || $hw_module == log || $hw_module == network || $hw_module == bios || $hw_module == boot || $hw_module == user) && ! $data_file ]] || return 2
+		[[ (! $preview || $hw_module == power || $hw_module == log || $hw_module == network || $hw_module == bios || $hw_module == boot || $hw_module == user || $hw_module == firmware || $hw_module == task || $hw_module == media) && ! $data_file ]] || return 2
 	else
 		[[ $username && ! $stdin_password ]] || return 2
 		[[ $method != DELETE || ! $data_file ]] || return 2

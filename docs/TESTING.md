@@ -16,12 +16,31 @@
 | T08 Boot 開機狀態與重啟 | `python tests/boot.py` |
 | T08 Storage 與硬碟故障 | `python tests/storage.py` |
 | T08 AccountService 與權限 | `python tests/users.py` |
+| T09 / V13 韌體預檢 | `python tests/firmware.py` |
+| T09 Task 工作管理 | `python tests/tasks.py` |
+| T09 / V13 模擬更新 | `python tests/update.py` |
 | 模擬器結束流程 | `python tests/shutdown.py` |
 | 可攜版 | `python tests/portable.py` |
 
 下方各階段的實測結果只適用於當時的版本與環境。
 
-### 0.7.0-dev.5 User（M15、T08）
+### 0.8.0-dev.4 Virtual Media（T09）
+
+執行 `python tests/media.py`。Windows 驗證查詢、預覽、網址限制及非互動拒絕。Linux 另用虛擬終端驗證雙重確認、掛載與卸載、重複操作、CD 開機、健康、事件及三種異常。`python tests/portable.py` 在解壓後驗證預覽及狀態。未測試實機。
+
+### 0.8.0-dev.3 Firmware（M13、M25、T09 / V13 模擬項目）
+
+`tests/update.py` 驗證服務能力、錯誤校驗值、權限、並行提交、重複版本、BMC 與 BIOS 版本同步。WSL Ubuntu 另以虛擬終端驗證二次確認、取消、更新進度、回讀不符、失敗、等待逾時、斷線不重送和 Ctrl+C 不取消工作。Windows 原生互動更新、真實映像與實機更新未驗證。
+
+### 0.8.0-dev.2 Task（M25、T09）
+
+`tests/tasks.py` 驗證清單、狀態、進度、例外訊息、取消預覽、未知結果、輪詢逾時、跨來源連結及不合法進度。WSL Ubuntu 虛擬終端另測 Ctrl+C 不取消工作、兩次確認、權限拒絕、ETag 衝突、成功取消及回覆中斷只送一次 DELETE。Windows 原生互動取消與實機尚未驗證。
+
+### 0.8.0-dev.1 Firmware（M13、T09 / V13 部分項目）
+
+`tests/firmware.py` 比對六種版本與 BMC、BIOS 兩種模擬檔。覆蓋路徑含空白、檔案不存在、空檔、超過大小限制、修改檔案與旁附校驗值、目標錯誤、版本相同或降版、型號與廠商不符、服務停用、跨來源連結。測試核對模擬器只收到 GET。尚未執行真實映像或實機測試，Task 與更新中斷處理屬後續工作。
+
+### 0.7.0-dev.5 User User（M15、T08）
 
 `tests/users.py` 涵蓋匿名預覽、角色限制、停用後登入、密碼更新、工作階段撤銷、重複帳號、管理員保護及 ETag 衝突。WSL Ubuntu 虛擬終端另測 CLI 完整生命週期、密碼不回顯與輸出遮蔽、兩次確認、取消、斷線及逾時不重送。Windows 原生互動寫入與實機尚未驗證。
 

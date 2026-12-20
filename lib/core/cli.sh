@@ -29,6 +29,31 @@ bmcmgr_cli_parse() {
 			esac
 			shift
 			;;
+		--url)
+			[[ ! $media_url && $2 == https://* ]] || return 2
+			media_url=$2
+			shift
+			;;
+		--wait)
+			[[ ! $fw_wait ]] || return 2
+			fw_wait=1
+			;;
+		--wait-timeout)
+			[[ ! $wait_limit && $2 =~ ^[1-9][0-9]{0,4}$ ]] && (($2 <= 86400)) || return 2
+			wait_limit=$2
+			shift
+			;;
+		--target | --file)
+			[[ $2 && $2 != -* ]] || return 2
+			if [[ $1 == --target ]]; then
+				[[ ! $fw_target && ($2 == bmc || $2 == bios) ]] || return 2
+				fw_target=$2
+			else
+				[[ ! $fw_file ]] || return 2
+				fw_file=$2
+			fi
+			shift
+			;;
 		--save)
 			[[ ! $save ]] || return 2
 			save=1
@@ -143,10 +168,13 @@ bmcmgr_cli_parse() {
 
 bmcmgr_cli_route() {
 	local usage
+	[[ ! $media_url || ($1 == media && $2 == insert && ! $action) ]] || return 2
+	[[ ! $wait_limit || $fw_wait || ($1 == task && $2 == wait && ! $action) ]] || return 2
+	[[ ! $fw_file$fw_target$fw_wait || ($1 == firmware && $2 == update && ! $action) ]] || return 2
 	local dev_opts=$ref$new_alias$clear_ref$confirmed
 	local hardware='' operations=''
 	case $1 in
-	power | health | log | network | bios | boot | user) operations=1 ;;
+	power | health | log | network | bios | boot | user | firmware | task | media) operations=1 ;;
 	diag) [[ $2 == dependencies || $2 == redfish ]] || operations=1 ;;
 	sensor) if [[ $2 == watch ]]; then operations=1; fi ;;
 	esac
@@ -178,7 +206,7 @@ bmcmgr_cli_route() {
 		bmc:*) usage='bmcmgr -d ALIAS bmc {info|version|status|time}' ;;
 		sensor:*) usage='bmcmgr -d ALIAS sensor {list|temperature|fan|power|voltage|current|threshold}' ;;
 		inventory:*) usage='bmcmgr -d ALIAS inventory {list|refresh|export} [-o json]' ;;
-		:) usage='bmcmgr [-d ALIAS | -H HOST] [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag|config|credential|vault|redfish|device|discover|system|bmc|inventory|sensor|power|health|log|network|bios|boot|storage|user} [--help]' ;;
+		:) usage='bmcmgr [-d ALIAS | -H HOST] [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag|config|credential|vault|redfish|device|discover|system|bmc|inventory|sensor|power|health|log|network|bios|boot|storage|user|firmware|task|media} [--help]' ;;
 		redfish:* | diag:redfish) usage='bmcmgr -H HOST [--port N] [--ca-file FILE] [-u USER --auth session|basic] redfish {root|get URI|post URI|patch URI|put URI|delete URI} [--data FILE] [--dry-run]' ;;
 		vault: | vault:init | vault:status | vault:backup | vault:restore)
 			usage='bmcmgr vault {init|status|backup [NAME]|restore [NAME]} [--dry-run for changes]'
@@ -191,12 +219,15 @@ bmcmgr_cli_route() {
 		config:get) usage='bmcmgr config get {mode|output|timeout|retry}' ;;
 		diag: | diag:dependencies | diag:network | diag:tls) usage='bmcmgr [-d ALIAS] diag [dependencies|network|tls|redfish]' ;;
 		storage:*) usage='bmcmgr -d ALIAS storage {list|controller|drive [ID]|volume|raid}' ;;
+		media:*) usage='bmcmgr -d ALIAS media {list|status|insert --url HTTPS_ISO|eject} [--dry-run]' ;;
+		task:*) usage='bmcmgr -d ALIAS task {list|status ID|wait ID [--interval SEC] [--wait-timeout SEC]|cancel ID [--dry-run]}' ;;
+		firmware:*) usage='bmcmgr -d ALIAS firmware {inventory|bmc|bios|status|update --target {bmc|bios} --file FILE {--dry-run|--wait [--interval SEC] [--wait-timeout SEC]}}' ;;
 		user:*) usage='bmcmgr -d ALIAS [-u ADMIN] user {list|add NAME ROLE|delete NAME|enable NAME|disable NAME|password NAME|role NAME ROLE} [--dry-run]' ;;
 		boot:*) usage='bmcmgr -d ALIAS boot {status|order|options|override {pxe|hdd|usb|cd|bios} [once|continuous]|override none} [--dry-run]' ;;
 		bios:*) usage='bmcmgr -d ALIAS bios {info|attributes|registry|pending|get NAME|set NAME VALUE|reset-default} [--dry-run]' ;;
 		network:*) usage='bmcmgr -d ALIAS network {info|interface|ipv4|ipv6|mac|dns|vlan|dhcp|hostname|ntp|set {hostname NAME|dhcp on/off|vlan 1-4094/off|ntp on/off} [--dry-run]}' ;;
 		power:*) usage='bmcmgr -d ALIAS power {status|consumption|supply|watch|on|off|graceful-shutdown|restart|cycle|reset} [--dry-run]' ;;
-		health:*) usage='bmcmgr -d ALIAS health [system|bmc|sensor|power|storage|watch] [--interval SEC] [--count N]' ;;
+		health:*) usage='bmcmgr -d ALIAS health [system|bmc|sensor|power|storage|media|watch] [--interval SEC] [--count N]' ;;
 		log:*) usage='bmcmgr -d ALIAS log {list|critical|export|clear|watch} [--severity OK|Warning|Critical] [--since YYYY-MM-DD]' ;;
 		*) return 2 ;;
 		esac
@@ -256,17 +287,17 @@ bmcmgr_cli_route() {
 		bmcmgr_config_load || return $?
 		bmcmgr_config_show "$3"
 		;;
-	health | system | power | sensor | discovery | bmc | inventory | firmware | batch | shell | run | group | rack) return 6 ;;
+	health | system | power | sensor | discovery | bmc | inventory | batch | shell | run | group | rack) return 6 ;;
 	*) return 2 ;;
 	esac
 }
 
 bmcmgr_cli_main() {
-	local count='' interval='' severity='' since=''
+	local count='' interval='' severity='' since='' wait_limit='' task_result=''
 	local save='' hw_module='' device_id=''
 	local device='' ref='' clear_ref='' confirmed='' new_alias='' manifest_file=''
 	local host='' port='' username='' ca='' auth='' data_file='' stdin_password='' rf_data=''
-	local preview=''
+	local preview='' fw_target='' fw_file='' fw_wait='' media_url=''
 	local mode=local action='' output='' timeout='' retry='' command_id=unknown config_file='' code=0 message=''
 	local -a args=() rows=()
 	bmcmgr_cli_parse "$@" && bmcmgr_cli_route "${args[@]}" || code=$?
@@ -284,5 +315,7 @@ bmcmgr_cli_main() {
 	12) message='Cancelled' ;;
 	*) message='Cannot access configuration, file or device database' ;;
 	esac
+	if [[ $task_result && $code == 11 ]]; then message='Task did not complete successfully. Check task status.'; fi
+	if [[ $fw_wait && $task_result && $code == 11 ]]; then message='Firmware result unverified. Check task status and inventory.'; fi
 	bmcmgr_output_render "$code" "$message"
 }

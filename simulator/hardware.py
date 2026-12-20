@@ -68,7 +68,19 @@ def resources(number=1):
         {"Id": "RAID", "Controllers": collection(raid + "/Controllers", [controller]),
          "Drives": refs[:6], "Volumes": collection(raid + "/Volumes", volumes), "Status": status.copy()},
         {"Id": "Direct", "Drives": refs[6:], "Status": status}])
-    docs[base] = {"RedfishVersion": "1.16.0", "Systems": collection("Systems", [system]),
+    firmware = [
+        {"Id": component, "Name": name, "Version": version, "Manufacturer": system["Manufacturer"],
+         "Updateable": component in ("BMC", "BIOS"), "Status": status.copy()}
+        for component, name, version in (
+            ("BMC", "BMC", manager["FirmwareVersion"]), ("BIOS", "BIOS", system["BiosVersion"]),
+            ("CPLD", "CPLD", "1.05"), ("RAID", "RAID Controller", controller["FirmwareVersion"]),
+            ("NIC", "Ethernet Adapter", "3.20"), ("PSU", "Power Supply", "1.08"))]
+    docs[base+"UpdateService"] = {
+        "Id": "UpdateService", "ServiceEnabled": True, "Status": status.copy(),
+        "FirmwareInventory": collection("UpdateService/FirmwareInventory", firmware),
+        "MaxImageSizeBytes": 1048576,
+        "Oem": {"Bmcmgr": {"PreflightOnly": True, "Targets": ["BMC", "BIOS"]}}}
+    docs[base] = {"UpdateService": link("UpdateService"),"RedfishVersion": "1.16.0", "Systems": collection("Systems", [system]),
                   "Managers": collection("Managers", [manager]), "Chassis": collection("Chassis", [chassis]),
                   "SessionService": link("Local")}
     return docs
