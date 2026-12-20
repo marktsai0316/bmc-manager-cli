@@ -1,4 +1,24 @@
-# CLI 命令契約 v1.0（設計）
+# bmcmgr 命令參考
+
+上半部列出 0.6.0-dev.1 可用命令。各階段進度見[路線圖](ROADMAP.md)。
+
+## 0.6.0-dev.1 電源、健康、日誌及診斷
+
+範例使用 `bmcmgr -d ALIAS` 指定設備。可改用 `-H HOST --port PORT --ca-file FILE`。Windows 開發版入口為 `.\bmcmgr.cmd`。
+
+| 命令 | 行為 |
+|---|---|
+| power status、consumption、supply | 系統電源狀態，或 Power 類型的功耗與電源感測器讀值 |
+| power on、off、graceful-shutdown | 分別對應 On、ForceOff、GracefulShutdown。off 是強制斷電，可能遺失資料 |
+| power restart、cycle、reset | 分別對應 GracefulRestart、PowerCycle、ForceRestart |
+| health | 彙整 System、BMC、CPU、Memory、Sensor、Temperature、Fan、Power，缺少健康資料時保留 Unknown |
+| health system、bmc、sensor、power | 指定類別的健康狀態 |
+| log list、critical、export | 查詢或匯出 JSON，支援 `--severity OK\|Warning\|Critical` 和 `--since YYYY-MM-DD`（依事件記錄的日期，含當日） |
+| log clear | 清除唯一的 Manager LogService 的全部事件。與篩選條件不能併用 |
+| diag、diag network、diag tls | 對指定目標進行 HTTPS Service Root 查詢，同時檢查連線、憑證及 Redfish 版本。未指定目標的 diag 顯示依賴 |
+| health watch、power watch、sensor watch、log watch | 每輪輸出完整快照，預設等待 5 秒。可加 `--interval 2 --count 3`，Ctrl+C 結束。JSON 模式每行一份結果 |
+
+電源操作及清除事件要求唯一目標與已宣告的動作。先用 `--dry-run` 檢查目標與能力。實際操作須先輸入動作，再輸入主機。禁止用 `--yes` 跳過。登入可能建立臨時 Session。只對回環模擬器允許匿名操作。已接受請求不代表設備完成變更，逾時或連線異常請先查詢狀態。多 Manager、多 LogService 或未宣告可用 ResetType 時不會猜測寫入目標。
 
 ## 0.5.0-dev.1 硬體查詢
 
@@ -23,8 +43,6 @@
 
 使用 `-H HOST` 搭配 `redfish root`、`diag redfish` 或 `redfish get|post|patch|put|delete URI`。參閱 [Redfish 命令](REDFISH.md) 和 [PowerShell 模擬器教學](SIMULATOR.md)。
 
-所有命令以下列規格規劃，實作須按 [ROADMAP](ROADMAP.md) 分期，未支援的命令明確回報，不假裝成功。
-
 ## 0.2.0-dev.2 Portable Vault
 
 `vault status`、`vault init`、`vault backup [NAME]`、`vault restore [NAME]` 直接操作 [Portable Vault](VAULT.md)。指定 `--portable credential` 可存取其中的項目。未建置 helper 回傳 6，密碼錯誤、權限不足或資料無法驗證回傳 9。未提供跨程序解鎖、改密碼或無人值守操作。
@@ -33,7 +51,11 @@
 
 `credential provider list` 表示平台對應的後端。`status` 檢查後端環境（Windows 檢查既有目錄權限，不建立儲存區），不保證可解密個別項目。`list` 只顯示 provider、ID 和數量。`test ID` 只驗證本機讀取，不輸出帳密。ID 格式為 `[a-z0-9][a-z0-9_-]{0,63}`。
 
-`credential add|edit|delete ID` 需互動終端及重新輸入相符的 ID。先加 `--dry-run` 可檢查 ID 是否可用且不寫入。新增及修改僅接受非空單行帳密。變更摘要送至 stderr，不建立永久稽核檔。參數不符回傳 2、Portable 操作回傳 6、憑證或後端不可用回傳 9、取消回傳 12。請避免在多個程序同時異動相同 ID。
+`credential add|edit|delete ID` 需互動終端及重新輸入相符的 ID。先加 `--dry-run` 可檢查 ID 是否可用且不寫入。新增及修改僅接受非空單行帳密。變更摘要送至 stderr，不建立永久稽核檔。參數不符回傳 2、缺少必要的 Vault 輔助程式時回傳 6、憑證或後端不可用回傳 9、取消回傳 12。請避免在多個程序同時異動相同 ID。
+
+---
+
+**以下為設計契約，包含尚未實作的命令。**
 
 ## 1. 語法與解析
 ```text

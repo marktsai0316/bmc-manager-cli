@@ -1,6 +1,6 @@
 # SECURITY — BMC Manager CLI
 
-狀態：安全設計基準，未通過實作驗證。若有漏洞，勿公開真實帳密、Token 或設備清單；正式維護聯絡方式待建立 Repository 後補上。
+狀態：Phase 6 開發版已完成部分隔離驗證，完整安全驗收仍在規劃中。若有漏洞，勿公開真實帳密、Token 或設備清單；正式維護聯絡方式尚待公布。
 
 ## 1. 威脅模型
 保護 BMC 帳密、Master Password、Session Token、SSH identity、裝置資產、設定及稽核資料。考量資料檔被複製、同主機其他低權限帳號、MITM、不可信 BMC 回應、惡意 Plugin、Shell/SQL injection、誤操作多台設備、韌體不相容與供應鏈風險。已遭 root/Admin 或同一 OS 使用者身分控制的主機非完整防禦邊界；Bash 不保證可靠記憶體抹除。使用最小權限 BMC 帳號與隔離的管理網路。
@@ -65,7 +65,7 @@ Firmware 須核對廠商、型號、版本、來源簽章或可信校驗、更�
 - Microsoft DPAPI：<https://learn.microsoft.com/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata>（CurrentUser 與 LocalMachine 範圍）
 - DMTF Redfish DSP0266：<https://www.dmtf.org/standards/redfish>（Session、HTTPS、資源連結）
 - Secret Service：<https://specifications.freedesktop.org/secret-service-spec/latest/>（設計參考，平台後端仍須驗證）
-- age：<https://github.com/FiloSottile/age>（工具候選；格式與版本驗證未完成）
+- age：<https://github.com/FiloSottile/age>（已選用 Go 模組 v1.4.0，見 [Vault](docs/VAULT.md)）
 
 ## 8. 安全驗收
-依 [TESTING.md](docs/TESTING.md) 完成秘密洩露 sentinel、TLS、跨 origin、注入、目標確認、Vault 竄改、plugin trust、ACL、CVE 掃描。實際 DPAPI/Secret Service、Vault 格式及特殊字元跨平台傳遞均未測試。
+依 [TESTING.md](docs/TESTING.md) 完成秘密洩露 sentinel、TLS、跨 origin、注入、目標確認、Vault 竄改、plugin trust、ACL、CVE 掃描。已測 DPAPI 同帳號讀寫、隔離 Secret Service、Vault 跨平台移轉、TLS 負向情境及模擬寫入取消。跨帳號 ACL、實機及發行前安全審查仍待驗證。

@@ -1,6 +1,8 @@
 # Redfish Client 設計
 
-## 0.3.0-dev.1 已實作範圍
+Phase 6 電源操作與事件記錄的命令及限制見 [CLI](CLI.md)，本機驗證見[模擬器教學](SIMULATOR.md)。
+
+## 0.6.0-dev.1 連線與驗證
 
 參考 [DMTF DSP0266 1.16.0](https://redfish.dmtf.org/schemas/DSP0266_1.16.0.html)。測試服務回報 1.16.0，尚未進行完整協定相容性認證。
 
@@ -15,7 +17,7 @@
 | `-H HOST -u USER redfish delete URI` | 先讀取 ETag，確認後刪除 |
 
 - 支援 `--port`、`--ca-file`、`-o json`、`-t` 及 `--retry 0..5`。預設 443、連線 5 秒、單次請求 30 秒、唯讀 429/503 最多重試 2 次。curl 不跟隨重新導向，不使用代理。URI 必須以 `/redfish/v1/` 開頭；伺服器提供的絕對連結必須同來源。回應與合併集合上限 4 MiB。
-- 未指定使用者時匿名查詢。指定 `-u` 預設透過 SessionService 登入，亦可明確指定 `--auth basic`。預設隱藏輸入密碼。唯讀命令可用 `--password-stdin` 由非終端管線輸入單行密碼。尚未接入已儲存的 `-c` 憑證或 `-d` 別名。Session 過期時唯讀最多重新登入一次。若登出失敗，設備端的工作階段可能仍有效。
+- 未指定使用者時匿名查詢。指定 `-u` 預設透過 SessionService 登入，亦可明確指定 `--auth basic`。預設隱藏輸入密碼。唯讀命令可用 `--password-stdin` 由非終端管線輸入單行密碼。可用 `-d ALIAS` 讀取主機、連接埠與 CA 路徑，明確指定的 `--ca-file` 優先。設備的憑證 ID 不會自動用於登入，請用 `-u USER`。Session 過期時唯讀最多重新登入一次。若登出失敗，設備端的工作階段可能仍有效。
 - 寫入需互動終端，確認前會顯示方法、主機、路徑和資料大小。請先加入 `--dry-run` 預覽。預覽仍可能建立及登出認證工作階段、讀取 ETag，但不送出目標變更。請勿在 URI、資料檔或參數放入秘密。JSON 檔上限 1 MiB。412 不重送，202 按 Location 最多輪詢 10 次。逾時後先查詢狀態，勿直接重送。
 - 使用 [curl](https://curl.se/docs/manpage.html) 的 header_json 與 jq。本機已驗證 curl 8.18/8.23 和 jq 1.8.1/1.8.2。尚未實作完整 Message Registry、外部 schema、非同步任務持久化或通用 action/tree 命令。以下為完整設計目標。
 

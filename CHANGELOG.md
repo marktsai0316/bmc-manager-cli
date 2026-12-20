@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Phase 6（0.6.0-dev.1）
+
+- 新增電源與日誌操作、健康彙整、診斷、定時監控、故障模擬及 Windows 本機測試 ZIP。
+- 更新快速入門、模擬器教學、實作範圍與測試索引，區分開發版功能和後續規劃。
+
 ## [Unreleased] — Phase 5（0.5.0-dev.1）
 
 - 新增 System、BMC、Inventory、Sensor 查詢，以及模擬器固定連接埠、探索儲存與 CA 路徑管理。

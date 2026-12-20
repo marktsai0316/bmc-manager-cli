@@ -1,5 +1,17 @@
 # Portable Vault 操作與復原
 
+## 還原前檢查設備關聯
+
+請用 `.\bmcmgr.cmd --portable device list` 查看可攜版資料庫。省略 `--portable` 會查詢使用者的預設資料庫。
+
+若仍有設備引用憑證 ID，`vault restore` 會拒絕還原，受引用的憑證也無法修改或刪除。先將 `ALIAS` 換成實際別名，預覽解除關聯的結果。
+
+```powershell
+.\bmcmgr.cmd --portable device edit ALIAS --clear-credential --dry-run
+```
+
+確認後移除 `--dry-run` 執行，逐一解除相關設備的關聯，再進行還原。
+
 ## 儲存位置
 
 預設使用專案根目錄的 `.bmcmgr-vault`，可將環境變數 `BMCMGR_VAULT_DIR` 指向可信任的絕對目錄。此變數只放路徑。請選擇私人、未共用且不受他人修改的上層目錄，讓 `vault init` 建立子目錄。Linux 要求目前帳戶擁有目錄及檔案，群組和其他使用者不得有權限。WSL 建議使用 Linux 家目錄，例如 `export BMCMGR_VAULT_DIR="$HOME/.bmcmgr-vault"`。Windows 請使用支援私人 ACL 和硬連結的 NTFS。無權限保護的共用磁碟不適合直接操作。

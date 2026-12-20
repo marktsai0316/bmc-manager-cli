@@ -1,5 +1,75 @@
 # BMC 模擬器測試教學
 
+## 開始前
+
+在原始碼目錄可用 `python simulator/redfish.py --port 8443`。使用 Windows 測試 ZIP 時，請在解壓目錄執行 `.\runtime\python\python.exe simulator/redfish.py --port 8443`。
+
+每次重新啟動後，請使用視窗 A 這次印出的 `instances.json`。若要用 `-d` 查詢，請重新執行 [discover --save](DISCOVERY.md) 以更新 CA 路徑，再用 `.\bmcmgr.cmd device list` 確認別名。
+
+## Phase 6 電源、健康、事件與故障模擬
+
+只使用你本機的模擬器。若舊版還在執行，先在原視窗輸入 `q` 再按 Enter。用兩個 PowerShell 視窗開啟專案或解壓目錄。
+
+### 1. 視窗 A 啟動故障情境
+
+```powershell
+python simulator/redfish.py --port 8443 --fault cpu --fault fan --fault psu
+```
+
+使用 Windows 開發版 ZIP 時，將開頭的 `python` 替換為 `.\runtime\python\python.exe`。三種故障可任意組合，分別模擬 CPU 過熱、風扇停轉與電源供應器異常。不加 `--fault` 即為正常情境。每次啟動重新建立事件與電源狀態。
+
+### 2. 視窗 B 重新註冊並選取這次啟動的設備
+
+複製視窗 A 印出的 `instances.json` 完整路徑，在提示時貼上路徑本身，不含引號。
+
+```powershell
+$Manifest = Read-Host '輸入 instances.json 路徑'
+$Saved = .\bmcmgr.cmd discover --simulator "$Manifest" --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw '未儲存，請檢查模擬器與清單' }
+$Device = $Saved.results[0].data.candidates[0].alias
+.\bmcmgr.cmd device info $Device
+```
+
+若程式列出手動登錄設備的新 CA 路徑，核對後輸入 `yes`。確認設備主機是 `127.0.0.1` 且連接埠符合視窗 A，再進行下列操作。
+
+### 3. 診斷、查詢與監控
+
+```powershell
+.\bmcmgr.cmd -d $Device diag
+.\bmcmgr.cmd -d $Device health
+.\bmcmgr.cmd -d $Device health sensor
+.\bmcmgr.cmd -d $Device power status
+.\bmcmgr.cmd -d $Device power consumption
+.\bmcmgr.cmd -d $Device sensor watch --interval 2 --count 3
+.\bmcmgr.cmd -d $Device log critical
+```
+
+三種故障一起啟動時，預期整體為 Critical，事件中有三筆 Critical。CPU1 為 98 °C，Fan1 和 PSU1 讀值為 0。健康狀態 Unknown 代表資訊不足。正常情境下部分感測器數值隨時間變動。`--interval` 是兩次查詢間的等待秒數。省略 `--count` 會持續執行，按 Ctrl+C 結束。
+
+### 4. 預覽及模擬關機、開機
+
+```powershell
+.\bmcmgr.cmd -d $Device power off --dry-run
+.\bmcmgr.cmd -d $Device power status
+.\bmcmgr.cmd -d $Device power off
+.\bmcmgr.cmd -d $Device power status
+.\bmcmgr.cmd -d $Device power on
+```
+
+預覽不會送出電源操作。正式執行模擬關機時，第一次輸入 `off`，第二次輸入 `127.0.0.1`，各按一次 Enter。狀態會從 On 變成 Off。開機時依序輸入 `on` 和 `127.0.0.1`。輸入不符會取消。這些操作只改變模擬器記憶體，不會關閉 Windows。
+
+### 5. 匯出並清除測試日誌
+
+```powershell
+.\bmcmgr.cmd -d $Device log list
+.\bmcmgr.cmd -d $Device log export | Set-Content -Encoding UTF8 ".\$Device-events.json"
+.\bmcmgr.cmd -d $Device log clear --dry-run
+.\bmcmgr.cmd -d $Device log clear
+.\bmcmgr.cmd -d $Device log list
+```
+
+匯出範例會覆寫同名檔案。清除時依序輸入 `clear` 和 `127.0.0.1`，再查詢應看到空清單。清除歷史事件不會修復故障；若要恢復正常，停止模擬器後不帶故障參數重新啟動，再更新 CA 路徑。
+
 ## Phase 5 快速開始（Windows PowerShell）
 
 在兩個 PowerShell 視窗切換到專案根目錄。需要 Python 3、Git for Windows、curl 和 jq。
@@ -210,7 +280,7 @@ python simulator/redfish.py --count 2
 
 ### 在視窗 B 使用 instances.json 探索設備
 
-啟動兩台以上的模擬器時，視窗 A 會印出以 `discover --simulator` 開頭的命令參數。在視窗 B 輸入 `.\bmcmgr.cmd `，再貼上該行完整參數。
+即使只啟動一台模擬器，視窗 A 會印出以 `discover --simulator` 開頭的命令參數。在視窗 B 輸入 `.\bmcmgr.cmd `，再貼上該行完整參數。
 
 也可以用 PowerShell 的 `$env:TEMP` 代表 Windows 暫存資料夾。例如，若視窗 A 顯示的路徑是 `C:\Users\Mark\AppData\Local\Temp\tmp_89egkio\instances.json`，可執行以下命令：
 

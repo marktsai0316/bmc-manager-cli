@@ -1,5 +1,7 @@
 # OEM Plugin 設計
 
+0.6.0-dev.1 尚未提供外掛載入功能。[路線圖](ROADMAP.md) 將 OEM 外掛列於 Phase 9。模擬器的 `Oem.Bmcmgr.Simulator` 標記只用於本機測試。
+
 目標：通用 Redfish 優先，保留 OpenBMC、Nuvoton、ASPEED、Gigabyte、Dell、HPE、Lenovo、Supermicro 等擴充槽位。這些名稱為規劃，並不代表已完成廠牌支援或廠商認證。
 
 ## 契約

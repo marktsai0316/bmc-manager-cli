@@ -1,6 +1,6 @@
 # Roadmap — 開發里程碑
 
-目前 Phase 0 文件規劃；以下版本與功能均未發布。P0/P1/P2 表示功能重要性，不代表單一版本全部完成。先前提出的核心 MVP 對應 v0.6.0 累計功能；v0.1.0 只為基本框架。
+目前為 **Phase 6 開發版 0.6.0-dev.1**。已提供本機模擬器與 Windows x64 測試包，尚未正式發布。下表列出各期目標，實際通過項目以 [測試記錄](TESTING.md) 為準。
 
 | Phase | 目標版本 | 交付 | 驗收 gate |
 |---|---|---|---|
@@ -25,12 +25,8 @@
 Core → Credential → Redfish → Discovery/DB → 讀取模組 → 寫入模組 → OEM/Batch/Shell → 發行。安全、測試、模擬與 CI 自 Phase 1 平行持續進行；沒有握手、TLS 與秘密保護，不開始真實 BMC 認證；未通過模擬與安全驗收，不做實機危險寫入。
 每階段開始先由 Coding Agent 提交修改範圍、檔案與測試計畫，取得使用者同意。階段結束附實際測試結果、限制、風險與 Release artifact（如有）。
 
-## 下一個實際工作：Phase 1
-1. 依 architecture 建立最小 repository skeleton（需確認 Repository 建立方式）。
-2. 建立 VERSION、bin/bmcmgr、CLI parser/router、core config/logger/output/common/platform。
-3. 實作 --help、--version、diag dependencies、config list/get（不接 BMC）。
-4. 依 T01 建立 Bats 測試、ShellCheck/shfmt、基本 CI 與模擬器骨架。
-5. Linux 實際執行及 Windows Portable Runtime 初步 smoke（若有適合環境），將未測列為 NOT RUN。
-6. 完成 v0.1.0 實作驗收，經確認後才進 Phase 2。
+## 下一階段提案（Phase 7）
 
-本階段文件交付不代表上述任何程式已完成。
+目標是 Network、BIOS、Boot、Storage、User 管理。開始前先確認命令、修改檔案、模擬器範圍和 T08 測試計畫。寫入驗證應涵蓋權限不足、預覽、取消、衝突與結果不明時不重送。
+
+Phase 6 尚未完成實機相容性、Windows 互動寫入及乾淨環境打包驗收。SSDP、實際網段探索及以已儲存憑證自動登入仍屬規劃。

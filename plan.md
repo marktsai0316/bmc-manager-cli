@@ -1,11 +1,11 @@
 # BMC Manager CLI — Project Plan v1.0
 
 - 專案：BMC Manager CLI
-- Repository：`bmc-manager-cli`（規劃中，尚未建立）
+- Repository：`bmc-manager-cli`（[GitHub](https://github.com/marktsai0316/bmc-manager-cli)）
 - CLI 名稱：`bmcmgr`
-- 階段：Phase 0，需求與設計基準
+- 階段：Phase 6 開發版 `0.6.0-dev.1`
 - 文件日期：2026-12-20
-- 文件狀態：已依確認方向整理；技術可行性、實作與驗收尚未完成。
+- 文件狀態：本文保留完整需求基準。可用功能見 [CLI](docs/CLI.md)，驗收範圍見 [測試記錄](docs/TESTING.md)。尚未正式發布。
 
 ## 1. 目標與範圍
 

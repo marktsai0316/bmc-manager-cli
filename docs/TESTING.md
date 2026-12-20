@@ -1,5 +1,27 @@
 # 測試與驗收規範
 
+## 依變更選擇測試
+
+在專案根目錄執行。Linux 若使用 `python3`，請將下表的 `python` 換成 `python3`。
+
+| 驗證項目 | 命令 |
+| --- | --- |
+| Shell 基本檢查 | `bash tests/check.sh` |
+| Redfish 連線 | `python tests/redfish.py` |
+| 設備與探索 | `python tests/devices.py` |
+| 硬體清冊 | `python tests/hardware.py` |
+| 電源與事件記錄 | `python tests/operations.py` |
+| 模擬器結束流程 | `python tests/shutdown.py` |
+| 可攜版 | `python tests/portable.py` |
+
+下方各階段的實測結果只適用於當時的版本與環境。
+
+### 0.6.0-dev.1 本機驗證（T07、T13、T19 部分項目）
+
+- Windows 和 WSL Ubuntu 的 `tests/operations.py` 使用 127.0.0.1 HTTPS 測試正常與故障健康狀態、缺少讀數狀態、日誌篩選、匯出、拒絕非互動寫入、預覽、兩次監控取樣及不支援的 ResetType。Linux 虛擬終端另測六種電源操作、清除事件、確認不符取消、寫入逾時只送一次、Ctrl+C 結束。
+- WSL Ubuntu 執行 `bash tests/check.sh`、Redfish、設備、硬體、模擬器關閉、Vault 測試通過。Windows `python tests/portable.py` 在暫存資料夾及隔離 PATH 驗證 ZIP 的版本、空設備庫、模擬器啟動、探索、電源狀態、健康、事件及關機預覽。
+- 未測實體設備、Windows 互動寫入、遠端 CI 或乾淨作業系統。模擬電源變更僅更新程序內狀態，無法驗證硬體實際重啟過程。
+
 ### 0.5.0-dev.1 本機驗證（T06）
 
 - Windows 和 WSL Ubuntu 執行 `tests/hardware.py`、`tests/devices.py`、`tests/shutdown.py` 通過。使用兩台本機 HTTPS 模擬器與臨時 SQLite，驗證 v1 備份與升級、重複儲存、CA 更新及錯誤 CA 拒絕、多 Systems、缺少健康欄位、CPU、DIMM、PCIe、Manager、感測器單位、零讀值、閾值、清冊匯出及過期重讀。硬體測試確認所有請求均為 GET。

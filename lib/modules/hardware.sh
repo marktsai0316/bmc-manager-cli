@@ -20,6 +20,11 @@ bmcmgr_hw_read() {
 	local group section link parent parent_id child children sections='' source=$response hw_rows='' parents combined codes=''
 	local -a groups
 	case $hw_module in
+	health) groups=(Systems Managers Chassis) ;;
+	power | log | diag)
+		bmcmgr_ops_read
+		return
+		;;
 	system) groups=(Systems) ;;
 	bmc) groups=(Managers) ;;
 	sensor) groups=(Chassis) ;;
@@ -28,7 +33,7 @@ bmcmgr_hw_read() {
 	for group in "${groups[@]}"; do
 		link=$(printf '%s' "$source" | jq -r --arg k "$group" '.[$k]["@odata.id"] // empty') || return 11
 		if [[ ! $link ]]; then
-			[[ $hw_module == inventory ]] && continue
+			[[ $hw_module == inventory || $hw_module == health ]] && continue
 			return 6
 		fi
 		bmcmgr_hw_members "$link" || return $?
@@ -36,6 +41,8 @@ bmcmgr_hw_read() {
 		sections+=$(printf '%s' "$parents" | jq -c --arg k "$group" '{($k):.}')$'\n' || return 11
 		case "$group:$hw_module:$hw_action" in
 		Systems:inventory:*) codes='Processors Memory PCIeDevices' ;;
+		Systems:health:*) codes='Processors Memory' ;;
+		Chassis:health:*) codes=Sensors ;;
 		Systems:system:cpu) codes=Processors ;;
 		Systems:system:memory) codes=Memory ;;
 		Systems:system:pcie) codes=PCIeDevices ;;
@@ -62,7 +69,7 @@ bmcmgr_hw_read() {
 				combined+=$(printf '%s' "$hw_rows" | jq -c --arg p "$parent_id" 'map(. + {Parent:$p})')$'\n' || return 11
 				((${#combined} <= 4194304)) || return 11
 			done < <(printf '%s' "$parents" | jq -c '.[]')
-			if [[ ! $combined && $hw_module != inventory ]]; then return 6; fi
+			if [[ ! $combined && $hw_module != inventory && $hw_module != health ]]; then return 6; fi
 			sections+=$(printf '%s' "$combined" | jq -cs --arg k "$section" '{($k):(add // [])}')$'\n' || return 11
 		done
 	done

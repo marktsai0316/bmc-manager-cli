@@ -1,6 +1,6 @@
 # 系統架構 — BMC Manager CLI
 
-基準：Project Plan v1.0。各路徑與 API 為設計規格，尚未實作。
+基準：Project Plan v1.0。目前為 Phase 6 開發版。架構圖包含未來模組，實際支援範圍見 [CLI](docs/CLI.md)。
 
 ## 1. 設計理念
 - Bash 負責協調、命令政策、流程與輸出；成熟外部工具負責 HTTP、JSON、資料庫、密碼學及協定。
@@ -110,7 +110,7 @@ bmc-manager-cli/
 └── LICENSE
 ```
 
-Phase 0 僅建立 Markdown 文件，不將上列未來路徑視為已存在。Runtime、Vault、Simulator 等工具選型須先通過 V01–V16 對應驗證。
+目前入口為 `bmcmgr.cmd` 和 `bin/bmcmgr`。Bash 負責路由，`lib/modules/` 透過 `lib/protocol/` 呼叫 curl 與 jq。設備資料由 `helpers/devices.py` 寫入 SQLite v2。Vault 使用 Go helper，模擬器使用 Python 與 OpenSSL。上列目錄保留規劃結構，V01–V16 驗證狀態見 [測試記錄](docs/TESTING.md)。
 
 ## 7. 延伸設計文件
 [CLI](docs/CLI.md) ｜ [Database](docs/DATABASE.md) ｜ [Redfish](docs/REDFISH.md) ｜ [Plugin](docs/PLUGIN.md) ｜ [Discovery](docs/DISCOVERY.md) ｜ [Security](SECURITY.md) ｜ [Tests](docs/TESTING.md)

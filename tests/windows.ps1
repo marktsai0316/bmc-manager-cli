@@ -13,7 +13,8 @@ try {
         @{ argv = '--help'; code = 0 }
         @{ argv = '--version ""'; code = 2 }
         @{ argv = 'config get "a&b"'; code = 2 }
-        @{ argv = 'health'; code = 6 }
+        @{ argv = 'firmware info'; code = 6 }
+        @{ argv = 'health'; code = 2 }
     )) {
         & "$env:SystemRoot\System32\cmd.exe" /d /c ('.\bmcmgr.cmd ' + $item.argv + ' >nul 2>&1')
         if ($LASTEXITCODE -ne $item.code) { throw "Unexpected exit code for $($item.argv)" }

@@ -8,6 +8,27 @@ bmcmgr_cli_parse() {
 			continue
 		fi
 		case $1 in
+		--interval | --count | --severity | --since)
+			case $1 in
+			--interval)
+				[[ ! $interval && $2 =~ ^[1-9][0-9]{0,3}$ ]] || return 2
+				interval=$2
+				;;
+			--count)
+				[[ ! $count && $2 =~ ^[1-9][0-9]{0,4}$ ]] || return 2
+				count=$2
+				;;
+			--severity)
+				[[ ! $severity && $2 =~ ^(OK|Warning|Critical)$ ]] || return 2
+				severity=$2
+				;;
+			--since)
+				[[ ! $since && $2 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || return 2
+				since=$2
+				;;
+			esac
+			shift
+			;;
 		--save)
 			[[ ! $save ]] || return 2
 			save=1
@@ -123,13 +144,20 @@ bmcmgr_cli_parse() {
 bmcmgr_cli_route() {
 	local usage
 	local dev_opts=$ref$new_alias$clear_ref$confirmed
-	local hardware=''
+	local hardware='' operations=''
+	case $1 in
+	power | health | log) operations=1 ;;
+	diag) [[ $2 == dependencies || $2 == redfish ]] || operations=1 ;;
+	sensor) if [[ $2 == watch ]]; then operations=1; fi ;;
+	esac
+	[[ ! $count$interval$severity$since || $operations ]] || return 2
 	case $1 in system | bmc | sensor | inventory) hardware=1 ;; esac
+	if [[ $operations ]]; then hardware=1; fi
 	[[ ! $save || $1 == discover ]] || return 2
 	[[ ! $dev_opts || $1 == device ]] || return 2
 	[[ ! $manifest_file || $1 == discover ]] || return 2
 	[[ ! $device || $hardware || $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
-	[[ ! $preview || (($1 == device || $1 == credential || $1 == vault || $1 == redfish) && ! $action) ]] || return 2
+	[[ ! $preview || (($1 == device || $1 == credential || $1 == vault || $1 == redfish || $operations) && ! $action) ]] || return 2
 	if [[ $1 == device ]]; then
 		[[ ! $username$auth$data_file$stdin_password ]] || return 2
 	elif [[ $host$port$ca$username$auth$data_file$stdin_password ]]; then
@@ -150,7 +178,7 @@ bmcmgr_cli_route() {
 		bmc:*) usage='bmcmgr -d ALIAS bmc {info|version|status|time}' ;;
 		sensor:*) usage='bmcmgr -d ALIAS sensor {list|temperature|fan|power|voltage|current|threshold}' ;;
 		inventory:*) usage='bmcmgr -d ALIAS inventory {list|refresh|export} [-o json]' ;;
-		:) usage='bmcmgr [-d ALIAS | -H HOST] [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag|config|credential|vault|redfish|device|discover|system|bmc|inventory|sensor} [--help]' ;;
+		:) usage='bmcmgr [-d ALIAS | -H HOST] [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag|config|credential|vault|redfish|device|discover|system|bmc|inventory|sensor|power|health|log} [--help]' ;;
 		redfish:* | diag:redfish) usage='bmcmgr -H HOST [--port N] [--ca-file FILE] [-u USER --auth session|basic] redfish {root|get URI|post URI|patch URI|put URI|delete URI} [--data FILE] [--dry-run]' ;;
 		vault: | vault:init | vault:status | vault:backup | vault:restore)
 			usage='bmcmgr vault {init|status|backup [NAME]|restore [NAME]} [--dry-run for changes]'
@@ -161,7 +189,10 @@ bmcmgr_cli_route() {
 		config:) usage='bmcmgr config {list|get KEY}' ;;
 		config:list) usage='bmcmgr config list' ;;
 		config:get) usage='bmcmgr config get {mode|output|timeout|retry}' ;;
-		diag: | diag:dependencies) usage='bmcmgr diag dependencies' ;;
+		diag: | diag:dependencies | diag:network | diag:tls) usage='bmcmgr [-d ALIAS] diag [dependencies|network|tls|redfish]' ;;
+		power:*) usage='bmcmgr -d ALIAS power {status|consumption|supply|watch|on|off|graceful-shutdown|restart|cycle|reset} [--dry-run]' ;;
+		health:*) usage='bmcmgr -d ALIAS health [system|bmc|sensor|power|watch] [--interval SEC] [--count N]' ;;
+		log:*) usage='bmcmgr -d ALIAS log {list|critical|export|clear|watch} [--severity OK|Warning|Critical] [--since YYYY-MM-DD]' ;;
 		*) return 2 ;;
 		esac
 		command_id=help
@@ -169,6 +200,10 @@ bmcmgr_cli_route() {
 		return 0
 	fi
 	if [[ $device ]]; then bmcmgr_device_resolve "$device" || return $?; fi
+	if [[ $operations ]]; then
+		bmcmgr_ops_route "$@"
+		return
+	fi
 	if [[ $hardware ]]; then
 		bmcmgr_hw_route "$@"
 		return
@@ -222,6 +257,7 @@ bmcmgr_cli_route() {
 }
 
 bmcmgr_cli_main() {
+	local count='' interval='' severity='' since=''
 	local save='' hw_module='' device_id=''
 	local device='' ref='' clear_ref='' confirmed='' new_alias='' manifest_file=''
 	local host='' port='' username='' ca='' auth='' data_file='' stdin_password='' rf_data=''

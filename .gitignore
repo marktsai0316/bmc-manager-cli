@@ -6,3 +6,4 @@
 /helpers/windows/jq.exe
 /data/
 __pycache__/
+/dist/

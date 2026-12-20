@@ -132,7 +132,7 @@ bmcmgr_rf_route() {
 	esac
 	command_id="$1 $2"
 	if [[ $method == GET ]]; then
-		[[ ! $preview && ! $data_file ]] || return 2
+		[[ (! $preview || $hw_module == power || $hw_module == log) && ! $data_file ]] || return 2
 	else
 		[[ $username && ! $stdin_password ]] || return 2
 		[[ $method != DELETE || ! $data_file ]] || return 2

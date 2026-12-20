@@ -44,7 +44,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         s, path, verb = self.server, self.path, self.command
         s.requests.append((verb, path))
         if verb == "GET" and path in s.hardware:
-            return self.send(200, s.hardware[path])
+            with s.ops.lock:
+                s.ops.update()
+                return self.send(200, s.hardware[path])
+        if verb == "POST" and s.hardware and path in s.actions:
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 1024:
+                    return self.send(400)
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    return self.send(400)
+            except ValueError:
+                return self.send(400)
+            with s.ops.lock:
+                return self.send(s.ops.post(path, body))
         if path == ROOT:
             return self.send(200, {"RedfishVersion": "1.16.0", "Systems": {"@odata.id": ROOT+"Systems"},
                                    "SessionService": {"@odata.id": ROOT+"Local"}})
@@ -116,15 +130,17 @@ class Revocations(http.server.BaseHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def fixture(expired=False, mismatch=False, port=0, hardware=0):
+def fixture(expired=False, mismatch=False, port=0, hardware=0, faults=()):
     with tempfile.TemporaryDirectory() as folder, http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0), Revocations) as crls:
         ca = Path(folder) / "ca.pem"
         tool = "openssl"
         if os.name == "nt":
             git = Path(os.environ["ProgramFiles"]) / "Git"
-            tool = str(next(git / sub / "bin/openssl.exe" for sub in ("ucrt64", "mingw64", "usr")
-                            if (git / sub / "bin/openssl.exe").exists()))
+            packaged = Path(__file__).resolve().parents[1] / "runtime/python/openssl.exe"
+            tool = str(packaged if packaged.is_file() else next(
+                git / sub / "bin/openssl.exe" for sub in ("ucrt64", "mingw64", "usr")
+                if (git / sub / "bin/openssl.exe").exists()))
 
         def cert(*args):
             subprocess.run([tool, *args], cwd=folder, capture_output=True, check=True)
@@ -169,9 +185,13 @@ commonName=supplied
             if hardware:
                 if __package__:
                     from .hardware import resources
+                    from .operations import Operations, RESET, CLEAR
                 else:
                     from hardware import resources
+                    from operations import Operations, RESET, CLEAR
                 server.hardware = resources(hardware)
+                server.ops = Operations(server.hardware, faults)
+                server.actions = (RESET, CLEAR)
             # 延後至工作執行緒才交握，避免閒置連線阻塞 shutdown。
             server.socket = ctx.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
             server.token, server.password = None, secrets.token_hex(20) + '"\\! $'
@@ -214,16 +234,19 @@ def wait_for_stop():
 
 if __name__ == "__main__":
     import argparse
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     parser = argparse.ArgumentParser()
     parser.add_argument("--count", type=int, choices=range(1, 33), default=1)
     parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--fault", choices=["cpu","fan","psu"], action="append", default=[])
     options = parser.parse_args()
     if not 0 <= options.port <= 65536-options.count:
         parser.error("Invalid port range")
     with contextlib.ExitStack() as stack:
         try:
             instances = [stack.enter_context(fixture(port=options.port+i if options.port else 0,
-                                                     hardware=i+1)) for i in range(options.count)]
+                                                     hardware=i+1, faults=options.fault)) for i in range(options.count)]
         except OSError as exc:
             parser.error(str(exc))
         manifest = instances[0][1].parent / "instances.json"

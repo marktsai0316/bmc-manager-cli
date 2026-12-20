@@ -1,10 +1,22 @@
 # Device Database 設計（SQLite）
 
-0.5.0-dev.1 首次開啟舊資料庫時，會先在同一資料夾建立 `devices-v1-*.sqlite3` 備份，再於交易內套用 [002.sql](../database/migrations/002.sql)。新增 CA 絕對路徑、自動註冊標記及 inventory 快取表。不儲存 CA 私鑰。清冊五分鐘後重新查詢，失敗時回報錯誤。設備刪除時一併清除快取。
+## 0.6.0-dev.1 實際使用的資料庫（schema v2）
 
-0.4.0-dev.1 使用 Python sqlite3 與 [001.sql](../database/migrations/001.sql) 初始化 devices、credentials、audit_logs、schema_version。其餘下列表格仍屬規劃。資料庫檔名為 devices.sqlite3，僅存資產資料和憑證 ID。檢查版本及遷移校驗值，遇未知版本停止。僅支援空庫初始化，尚無跨版本升級。Linux 要求目錄和資料庫限本人存取，Windows 使用使用者資料夾繼承的 ACL。Portable 模式另用專案下 data 目錄。
+| 模式 | 預設檔案 |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\bmcmgr\data\devices.sqlite3` |
+| Linux | `$XDG_DATA_HOME/bmcmgr/devices.sqlite3`，未設定時使用 `$HOME/.local/share/bmcmgr/devices.sqlite3` |
+| `--portable` | 專案或解壓目錄下的 `data/devices.sqlite3` |
+
+設備匯出只包含 `alias`、`host`、`port`、`protocol`、`credential_id`。匯出檔不包含 CA 路徑。
+
+首次開啟 v1 資料庫時，會先在同一資料夾建立 `devices-v1-*.sqlite3` 備份，再於交易內套用 [002.sql](../database/migrations/002.sql)。新增 CA 絕對路徑、自動註冊標記及 inventory 快取表。不儲存 CA 私鑰。清冊五分鐘後重新查詢，失敗時回報錯誤。設備刪除時一併清除快取。
+
+新資料庫使用 Python sqlite3 與 [001.sql](../database/migrations/001.sql) 初始化 devices、credentials、audit_logs、schema_version。其餘下列表格仍屬規劃。資料庫檔名為 devices.sqlite3，僅存資產資料和憑證 ID。檢查版本及遷移校驗值，遇未知版本停止。Linux 要求目錄和資料庫限本人存取，Windows 使用使用者資料夾繼承的 ACL。Portable 模式另用專案下 data 目錄。
 
 別名限 1–64 字元，英數開頭，可含底線和連字號，統一小寫。預設 Redfish 443。匯入最多 4 MiB、10000 筆，憑證 ID 須已在本庫登錄。仍被引用的憑證不能透過 CLI 修改或刪除，還原 Portable Vault 前需先解除其設備關聯。
+
+**以下為長期設計，實際路徑與已支援的遷移以上節為準。**
 
 ## 1. 儲存位置
 | 類型 | Windows | Linux |

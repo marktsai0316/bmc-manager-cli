@@ -1,8 +1,17 @@
 # BMC Discovery 設計
 
-0.5.0-dev.1 支援 `discover --simulator FILE --save`。只將 HTTPS 驗證成功的回環端點寫入 SQLite。按連接埠順序分配第一個未使用的 bmcNN 別名。同埠自動註冊設備可更新 CA 路徑。手動登錄的同端點設備在 CA 路徑變動時需互動確認，保留原別名。取消時整批回滾。未指定 `--save` 時只顯示結果。
+## 在 PowerShell 儲存模擬設備
 
-0.4.0-dev.1 支援 `discover --simulator FILE`，僅接受本機模擬器建立的清單，最多 32 筆 127.0.0.1 端點。依連接埠去重後逐一驗證 HTTPS Redfish 版本，不登入、不自動儲存。參閱 [實測步驟](SIMULATOR.md)。以下 SSDP、Range 和 CIDR 等為未實作的設計。
+確認 `$file` 指向這次啟動的 `instances.json`，再執行下列兩行。`--save` 後面不要加反斜線，否則會收到 `Invalid arguments`。
+
+```powershell
+.\bmcmgr.cmd discover --simulator "$($file.FullName)" --save
+.\bmcmgr.cmd device list
+```
+
+自 0.5.0-dev.1 起支援 `discover --simulator FILE --save`。只將 HTTPS 驗證成功的回環端點寫入 SQLite。按連接埠順序分配第一個未使用的 bmcNN 別名。同埠自動註冊設備可更新 CA 路徑。手動登錄的同端點設備在 CA 路徑變動時需互動確認，保留原別名。取消時整批回滾。未指定 `--save` 時只顯示結果。
+
+若只想檢查端點，可用 `discover --simulator FILE`，僅接受本機模擬器建立的清單，最多 32 筆 127.0.0.1 端點。依連接埠去重後逐一驗證 HTTPS Redfish 版本，不登入、不自動儲存。參閱 [實測步驟](SIMULATOR.md)。以下 SSDP、Range 和 CIDR 等為未實作的設計。
 
 ## 1. 範圍與方法
 僅搜尋使用者明確指定或確認的管理網段/介面；無 scope 不自動掃描全部網路。拒絕超過配置上限、外部或不授權範圍，禁止猜測密碼、爆破或自動認證。

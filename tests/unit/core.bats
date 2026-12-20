@@ -33,8 +33,10 @@ setup() {
 	[ "$status" = 2 ]
 }
 @test "T01 unsupported operation" {
-	run bash "$cli" power on
+	run bash "$cli" firmware info
 	[ "$status" = 6 ]
+	run bash "$cli" power on
+	[ "$status" = 2 ]
 }
 @test "T01 JSON errors and redaction" {
 	run --separate-stderr bash "$cli" -o json config get secret_test
