@@ -18,6 +18,8 @@ source "$root/lib/core/logger.sh" || exit 1
 source "$root/lib/core/config.sh" || exit 1
 # shellcheck source=lib/output/render.sh
 source "$root/lib/output/render.sh" || exit 1
+# shellcheck source=lib/security/credential.sh
+source "$root/lib/security/credential.sh" || exit 1
 # shellcheck source=lib/core/cli.sh
 source "$root/lib/core/cli.sh" || exit 1
 bmcmgr_cli_main "$@"

@@ -2,7 +2,7 @@
 
 以 Bash 5.x 開發的 BMC 命令列管理工具，面向企業內網與本地部署，規劃支援 Redfish、IPMI 2.0、SSH、單台及批次管理。
 
-**Phase 1 開發版 0.1.0** 已提供本機 CLI。尚未發布，無設備連線或寫入功能。
+**Phase 2 開發版 0.2.0-dev.1** 已提供本機 CLI 及本機憑證管理。尚未發布，無設備連線或寫入功能。
 
 ## 從原始碼執行
 Windows 已安裝 Git for Windows 時，可在專案根目錄用 PowerShell 或 CMD 執行以下命令。
@@ -34,6 +34,23 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 ```
 
 優先順序為命令列、JSON、預設值。支援 `-o table|json`、`-t` 正整數秒與 `--retry` 非負整數，數值上限 2147483647。只有 config 命令讀取檔案。diag 僅回報工具是否存在，缺少工具仍可完成查詢。執行 `bash tests/check.sh` 需要 jq、Bats ≥ 1.5、ShellCheck、shfmt。離線模擬器只接受 `bash simulator/mock.sh GET /redfish/v1/`。
+
+## 本機憑證管理
+
+先預覽操作。以下指令不會建立憑證。
+
+```powershell
+.\bmcmgr.cmd credential provider list
+.\bmcmgr.cmd credential status
+.\bmcmgr.cmd credential list
+.\bmcmgr.cmd credential add demo --dry-run
+```
+
+確認後執行 `.\bmcmgr.cmd credential add demo`，依提示再次輸入 ID、帳號、密碼。密碼不回顯。請勿將密碼放在命令列。ID 會出現在清單和診斷訊息，請使用不含敏感資訊的代號。可用 `credential test demo` 驗證本機讀取；不會登入 BMC。`edit` 會更換帳密，`delete` 會刪除憑證，兩者皆支援先用 `--dry-run` 預覽。
+
+- Windows 須允許執行本機 Windows PowerShell 5.1 腳本。使用 DPAPI CurrentUser，密文位於目前使用者的 LocalApplicationData 下的 `bmcmgr-credentials`。開發版預期 Windows 安裝在 C:\Windows。
+- Linux 使用 `bash bin/bmcmgr credential status`。需要系統 Python 3.9+、SecretStorage 3.x（Ubuntu 套件 `python3-secretstorage`）、桌面 D-Bus 與已解鎖的預設 Secret Service collection。缺少服務或鎖定時回傳 9。僅使用測試快取不會啟用系統用戶端。
+- 本版不支援 Portable Vault、非互動修改、設備關聯或並行修改。建議先用測試帳密評估。詳見 [CLI](docs/CLI.md)。
 
 ## 規劃功能
 - BMC 探索、註冊、SQLite 資產管理、群組與 Rack。

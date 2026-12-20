@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Phase 2（0.2.0-dev.1）
+
+- 新增本機 DPAPI、Secret Service 憑證操作、隱藏輸入、預覽、操作確認及隔離測試。Portable Vault 尚待選型。
+- 修正 Git Bash 回報 cygwin 時的 Windows 平台判別。
+
 ## [Unreleased] — Phase 1（0.1.0 開發版）
 
 - 新增 Windows 啟動檔 `bmcmgr.cmd` 與 PowerShell、CMD 測試 `tests/windows.ps1`。

@@ -2,7 +2,7 @@
 bmcmgr_platform_config() {
 	if [[ $mode == portable ]]; then
 		config_file=$root/configs/config.json
-	elif [[ $OSTYPE == msys* ]]; then
+	elif [[ $OSTYPE == msys* || $OSTYPE == cygwin* ]]; then
 		[[ -n $LOCALAPPDATA ]] || return 1
 		config_file=$LOCALAPPDATA/bmcmgr/config.json
 	else

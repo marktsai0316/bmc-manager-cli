@@ -17,6 +17,10 @@ bmcmgr_cli_parse() {
 			[[ -z $action ]] || return 2
 			action=version
 			;;
+		--dry-run)
+			[[ ! $preview ]] || return 2
+			preview=1
+			;;
 		--portable)
 			[[ $mode == local ]] || return 2
 			mode=portable
@@ -50,6 +54,7 @@ bmcmgr_cli_parse() {
 
 bmcmgr_cli_route() {
 	local usage
+	[[ ! $preview || ($1 == credential && ! $action) ]] || return 2
 	if [[ $action == version ]]; then
 		(($# == 0)) || return 2
 		command_id=version
@@ -59,7 +64,10 @@ bmcmgr_cli_route() {
 	if [[ $action == help ]]; then
 		(($# <= 2)) || return 2
 		case "$1:$2" in
-		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY}' ;;
+		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help}' ;;
+		credential: | credential:list | credential:status | credential:provider | credential:test | credential:add | credential:edit | credential:delete)
+			usage='bmcmgr credential {provider list|status|list|test ID|add ID|edit ID|delete ID} [--dry-run for changes]'
+			;;
 		config:) usage='bmcmgr config {list|get KEY}' ;;
 		config:list) usage='bmcmgr config list' ;;
 		config:get) usage='bmcmgr config get {mode|output|timeout|retry}' ;;
@@ -71,6 +79,10 @@ bmcmgr_cli_route() {
 		return 0
 	fi
 	case $1 in
+	credential)
+		shift
+		bmcmgr_credential_route "$@"
+		;;
 	diag)
 		[[ $# == 2 && $2 == dependencies ]] || return 2
 		command_id='diag dependencies'
@@ -92,12 +104,13 @@ bmcmgr_cli_route() {
 		bmcmgr_config_load || return $?
 		bmcmgr_config_show "$3"
 		;;
-	health | system | power | device | credential | sensor | discovery | bmc | inventory | firmware | network | bios | boot | storage | user | batch | shell | run | group | rack | redfish) return 6 ;;
+	health | system | power | device | sensor | discovery | bmc | inventory | firmware | network | bios | boot | storage | user | batch | shell | run | group | rack | redfish) return 6 ;;
 	*) return 2 ;;
 	esac
 }
 
 bmcmgr_cli_main() {
+	local preview=''
 	local mode=local action='' output='' timeout='' retry='' command_id=unknown config_file='' code=0 message=''
 	local -a args=() rows=()
 	bmcmgr_cli_parse "$@" && bmcmgr_cli_route "${args[@]}" || code=$?
@@ -105,6 +118,8 @@ bmcmgr_cli_main() {
 	0) ;;
 	2) message='Invalid arguments. See bmcmgr --help' ;;
 	6) message='Unsupported feature or missing dependency (JSON config requires jq)' ;;
+	9) message='Credential unavailable. Check provider, ID, permissions and interactive terminal.' ;;
+	12) message='Cancelled' ;;
 	*) message='Cannot read version or invalid configuration' ;;
 	esac
 	bmcmgr_output_render "$code" "$message"

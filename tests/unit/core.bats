@@ -9,7 +9,7 @@ setup() {
 @test "T01 version and help" {
 	run bash "$cli" --version
 	[ "$status" = 0 ]
-	[ "$output" = 0.1.0 ]
+	[ "$output" = "$(cat "$BATS_TEST_DIRNAME/../../VERSION")" ]
 	run bash "$cli" config get -h
 	[ "$status" = 0 ]
 	[[ $output == *timeout* ]]

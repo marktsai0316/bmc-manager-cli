@@ -3,6 +3,8 @@ $launcher = Join-Path (Split-Path -Parent $PSScriptRoot) 'bmcmgr.cmd'
 $expected = Get-Content (Join-Path $PSScriptRoot '../VERSION')
 $version = & $launcher --version
 if ($LASTEXITCODE -ne 0 -or $version -ne $expected) { throw 'Version mismatch' }
+$providers = & $launcher credential provider list -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $providers.results[0].data.provider -ne 'dpapi') { throw 'DPAPI routing' }
 $result = & $launcher --portable config list -o json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $result.results[0].data.mode -ne 'portable') { throw 'Invalid JSON result' }
 Push-Location (Split-Path -Parent $launcher)

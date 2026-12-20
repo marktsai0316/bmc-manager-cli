@@ -2,6 +2,12 @@
 
 所有命令以下列規格規劃，實作須按 [ROADMAP](ROADMAP.md) 分期，未支援的命令明確回報，不假裝成功。
 
+## 0.2.0-dev.1 本機憑證命令
+
+`credential provider list` 表示平台對應的後端。`status` 檢查後端環境（Windows 檢查既有目錄權限，不建立儲存區），不保證可解密個別項目。`list` 只顯示 provider、ID 和數量。`test ID` 只驗證本機讀取，不輸出帳密。ID 格式為 `[a-z0-9][a-z0-9_-]{0,63}`。
+
+`credential add|edit|delete ID` 需互動終端及重新輸入相符的 ID。先加 `--dry-run` 可檢查 ID 是否可用且不寫入。新增及修改僅接受非空單行帳密。變更摘要送至 stderr，不建立永久稽核檔。參數不符回傳 2、Portable 操作回傳 6、憑證或後端不可用回傳 9、取消回傳 12。請避免在多個程序同時異動相同 ID。
+
 ## 1. 語法與解析
 ```text
 bmcmgr [global options] <module> [subcommand] [module options]

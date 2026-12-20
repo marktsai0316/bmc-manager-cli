@@ -1,6 +1,12 @@
 # 測試與驗收規範
 
-Phase 1 本機驗證記錄（M01、M32、D01、D02）
+### 0.2.0-dev.1 本機驗證（T04、T17 部分項目）
+
+- Windows PowerShell 5.1 執行 `tests/dpapi.ps1`，暫存目錄同使用者加解密、修改、重複 ID、刪除、竄改及 ACL 拒絕測試通過。PowerShell 5.1、7.7 執行 `tests/windows.ps1` 通過。CMD 啟動檔另測 status 及 add 預覽，未使用正式憑證。
+- WSL Ubuntu 執行 `bash tests/check.sh`，11 項 Bats、ShellCheck、shfmt 與離線模擬器通過。`python3 tests/prompt.py` 驗證虛擬終端隱藏輸入及取消。使用 Ubuntu 套件快取的 SecretStorage 3.5.0、GNOME Keyring 50.0，執行 `python3 tests/secret_service.py`，隔離 D-Bus 與暫存 HOME 連續五次通過，含鎖定拒絕。此測試直接呼叫 helper。正式 Linux CLI 使用系統 Python 隔離模式，不讀取測試快取。
+- NOT RUN 包含 Windows 跨帳號解密拒絕、Windows 真人互動輸入、Linux 系統安裝後的完整桌面流程、遠端 CI、Vault、TLS、真實設備。加入資產 DB 前須補憑證參照檢查。
+
+### Phase 1 本機驗證記錄（M01、M32、D01、D02）
 
 - WSL Ubuntu 執行 `bash tests/check.sh`，Bash 語法、ShellCheck、shfmt、離線 fixture 與 T01 的 8 項 Bats 測試通過。
 - Windows Git Bash 5.3.20 已試跑 help、version、diag dependencies、config list/get 與 portable JSON 預設值。缺少 jq，未測 Windows JSON 檔案載入。
