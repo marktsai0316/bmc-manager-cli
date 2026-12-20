@@ -84,7 +84,9 @@ bmcmgr_rf_execute() (
 	else
 		bmcmgr_rf_write || exit $?
 	fi
-	if [[ $command_id == 'diag redfish' ]]; then
+	if [[ $hw_module ]]; then
+		bmcmgr_hw_read || exit $?
+	elif [[ $command_id == 'diag redfish' ]]; then
 		response=$(printf '%s' "$response" | jq -ec 'select(.RedfishVersion|type=="string") | {RedfishVersion,Status:"ok"}') || exit 11
 	fi
 	# 使用管線傳遞比對值，絕不讓密碼或 HTTP 認證標頭進入 argv。

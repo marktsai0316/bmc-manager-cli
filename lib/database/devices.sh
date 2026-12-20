@@ -15,6 +15,8 @@ bmcmgr_device_resolve() {
 	record=$(bmcmgr_db_run resolve "$1") || return $?
 	host=$(printf '%s' "$record" | jq -er .host) || return 1
 	port=$(printf '%s' "$record" | jq -er .port) || return 1
+	device_id=$(printf '%s' "$record" | jq -er .device_id) || return 1
+	if [[ ! $ca ]]; then ca=$(printf '%s' "$record" | jq -r '.ca_file // empty') || return 1; fi
 }
 
 bmcmgr_device_check_ref() {
@@ -36,7 +38,7 @@ bmcmgr_device_route() {
 		;;
 	list | info | export | remove | import) [[ ! $host$port$ca$ref$new_alias$clear_ref ]] || return 2 ;;
 	add | edit)
-		[[ ! $ca ]] || return 2
+		if [[ $ca ]]; then params+=(--ca-file "$ca"); fi
 		if [[ $host ]]; then params+=(--host "$host"); fi
 		if [[ $port ]]; then params+=(--port "$port"); fi
 		if [[ $new_alias ]]; then params+=(--alias "$new_alias"); fi

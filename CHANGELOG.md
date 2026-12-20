@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Phase 5（0.5.0-dev.1）
+
+- 新增 System、BMC、Inventory、Sensor 查詢，以及模擬器固定連接埠、探索儲存與 CA 路徑管理。
+- SQLite v2 在升級前備份 v1，支援五分鐘硬體清冊快取。
+
 - 修正 Windows 模擬器無限等待導致 Ctrl+C 無法結束的問題，新增 q 加 Enter 停止方式及獨立主控台回歸測試。
 
 ## [Unreleased] — Phase 4（0.4.0-dev.1）

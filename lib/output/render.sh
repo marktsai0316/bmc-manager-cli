@@ -7,11 +7,19 @@ bmcmgr_output_render() {
 		error="\"$message\""
 	fi
 	if [[ $command_id == exported ]]; then return "$code"; fi
-	if [[ $command_id == redfish\ * || $command_id == 'diag redfish' || $command_id == device\ * || $command_id == discover ]]; then
+	if [[ $command_id == redfish\ * || $command_id == 'diag redfish' || $command_id == device\ * || $command_id == discover || $command_id =~ ^(inventory|system|sensor|bmc)\  ]]; then
 		if ((code)); then rf_data=null; fi
+		if [[ $command_id == 'inventory export' && $code == 0 ]]; then
+			printf '%s\n' "$rf_data"
+			return 0
+		fi
 		if [[ $output == json ]]; then
 			printf '{"schema_version":1,"command":"%s","results":[{"device_id":null,"host":"%s","status":"%s","data":%s,"error":%s}],"summary":{"total":1,"success":%d,"failed":%d}}\n' "$command_id" "$host" "$status" "${rf_data:-null}" "$error" "$((code == 0))" "$((code != 0))"
 		elif ((code == 0)); then
+			if [[ $command_id =~ ^(inventory|system|sensor|bmc)\  || $command_id == discover ]]; then
+				printf '%s' "$rf_data" | jq -r 'to_entries[] | .key as $name | .value | if type=="array" then $name, (if length==0 then "(empty)" else (.[0]|keys_unsorted|@tsv), (.[] | map(if .==null then "-" else tostring end)|@tsv) end) else ([$name,tostring]|@tsv) end'
+				return
+			fi
 			printf '%s' "$rf_data" | jq -r 'if .devices|type=="array" then (["Alias","Host","Port","Protocol","Credential"],(.devices[]|[.alias,.host,.port,.protocol,.credential_id]))|@tsv elif .candidates|type=="array" then (["Host","Port","Status"],(.candidates[]|[.host,.port,.status]))|@tsv else to_entries[] | [.key, (.value | tostring)] | @tsv end'
 		fi
 		return "$code"

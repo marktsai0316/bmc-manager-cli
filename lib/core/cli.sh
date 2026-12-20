@@ -8,6 +8,10 @@ bmcmgr_cli_parse() {
 			continue
 		fi
 		case $1 in
+		--save)
+			[[ ! $save ]] || return 2
+			save=1
+			;;
 		--yes)
 			[[ ! $confirmed ]] || return 2
 			confirmed=1
@@ -119,14 +123,17 @@ bmcmgr_cli_parse() {
 bmcmgr_cli_route() {
 	local usage
 	local dev_opts=$ref$new_alias$clear_ref$confirmed
+	local hardware=''
+	case $1 in system | bmc | sensor | inventory) hardware=1 ;; esac
+	[[ ! $save || $1 == discover ]] || return 2
 	[[ ! $dev_opts || $1 == device ]] || return 2
 	[[ ! $manifest_file || $1 == discover ]] || return 2
-	[[ ! $device || $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
+	[[ ! $device || $hardware || $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
 	[[ ! $preview || (($1 == device || $1 == credential || $1 == vault || $1 == redfish) && ! $action) ]] || return 2
 	if [[ $1 == device ]]; then
 		[[ ! $username$auth$data_file$stdin_password ]] || return 2
 	elif [[ $host$port$ca$username$auth$data_file$stdin_password ]]; then
-		[[ $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
+		[[ $hardware || $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
 	fi
 	if [[ $action == version ]]; then
 		(($# == 0)) || return 2
@@ -138,8 +145,12 @@ bmcmgr_cli_route() {
 		(($# <= 2)) || return 2
 		case "$1:$2" in
 		device:*) usage='bmcmgr device {list|add ALIAS -H HOST|info ALIAS|edit ALIAS|remove ALIAS|ping ALIAS|import FILE|export [FILE]} [--dry-run|--yes]' ;;
-		discover:) usage='bmcmgr discover --simulator FILE' ;;
-		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help|vault --help|redfish --help|device --help|discover --help}' ;;
+		discover:) usage='bmcmgr discover --simulator FILE [--save]' ;;
+		system:*) usage='bmcmgr -d ALIAS system {info|cpu|memory|pcie|inventory}' ;;
+		bmc:*) usage='bmcmgr -d ALIAS bmc {info|version|status|time}' ;;
+		sensor:*) usage='bmcmgr -d ALIAS sensor {list|temperature|fan|power|voltage|current|threshold}' ;;
+		inventory:*) usage='bmcmgr -d ALIAS inventory {list|refresh|export} [-o json]' ;;
+		:) usage='bmcmgr [-d ALIAS | -H HOST] [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag|config|credential|vault|redfish|device|discover|system|bmc|inventory|sensor} [--help]' ;;
 		redfish:* | diag:redfish) usage='bmcmgr -H HOST [--port N] [--ca-file FILE] [-u USER --auth session|basic] redfish {root|get URI|post URI|patch URI|put URI|delete URI} [--data FILE] [--dry-run]' ;;
 		vault: | vault:init | vault:status | vault:backup | vault:restore)
 			usage='bmcmgr vault {init|status|backup [NAME]|restore [NAME]} [--dry-run for changes]'
@@ -158,6 +169,10 @@ bmcmgr_cli_route() {
 		return 0
 	fi
 	if [[ $device ]]; then bmcmgr_device_resolve "$device" || return $?; fi
+	if [[ $hardware ]]; then
+		bmcmgr_hw_route "$@"
+		return
+	fi
 	case $1 in
 	device)
 		shift
@@ -207,6 +222,7 @@ bmcmgr_cli_route() {
 }
 
 bmcmgr_cli_main() {
+	local save='' hw_module='' device_id=''
 	local device='' ref='' clear_ref='' confirmed='' new_alias='' manifest_file=''
 	local host='' port='' username='' ca='' auth='' data_file='' stdin_password='' rf_data=''
 	local preview=''

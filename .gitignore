@@ -5,3 +5,4 @@
 /helpers/vault-check.exe
 /helpers/windows/jq.exe
 /data/
+__pycache__/

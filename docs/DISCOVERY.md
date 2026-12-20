@@ -1,5 +1,7 @@
 # BMC Discovery 設計
 
+0.5.0-dev.1 支援 `discover --simulator FILE --save`。只將 HTTPS 驗證成功的回環端點寫入 SQLite。按連接埠順序分配第一個未使用的 bmcNN 別名。同埠自動註冊設備可更新 CA 路徑。手動登錄的同端點設備在 CA 路徑變動時需互動確認，保留原別名。取消時整批回滾。未指定 `--save` 時只顯示結果。
+
 0.4.0-dev.1 支援 `discover --simulator FILE`，僅接受本機模擬器建立的清單，最多 32 筆 127.0.0.1 端點。依連接埠去重後逐一驗證 HTTPS Redfish 版本，不登入、不自動儲存。參閱 [實測步驟](SIMULATOR.md)。以下 SSDP、Range 和 CIDR 等為未實作的設計。
 
 ## 1. 範圍與方法

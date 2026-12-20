@@ -26,4 +26,24 @@ bmcmgr_discovery_local() {
 	done < <(printf '%s' "$records" | jq -c '.[]')
 	command_id=discover
 	rf_data=$(printf '%s' "$results" | jq -cs '{candidates:.}') || return 1
+	if [[ $save ]]; then
+		rf_data=$(printf '%s\n%s' "$records" "$rf_data" | jq -ces '(.[1].candidates | map(select(.status=="online").port)) as $ports | .[0] | map(select(.port as $p | $ports|index($p)!=null)) | select(length>0)') || return 11
+		local proposal answer
+		code=0
+		proposal=$(printf '{"nodes":%s}' "$rf_data" | bmcmgr_db_run save-sim) || code=$?
+		if [[ $code == 12 ]]; then
+			printf 'Manual devices need new CA paths. Existing aliases will be kept.\n' >&2
+			printf '%s' "$proposal" | jq -er '.approved[] | [.alias, "127.0.0.1", .port, (.previous // "(none)"), "->", .ca] | @tsv' >&2 || return 12
+			if [[ ! -t 0 || ! -t 2 ]]; then
+				printf 'Run interactively to approve the CA changes. Nothing saved.\n' >&2
+				return 12
+			fi
+			printf 'Type yes to save this batch, or press Enter to cancel: ' >&2
+			IFS= read -r answer && [[ $answer == yes ]] || return 12
+			proposal=$(printf '%s' "$proposal" | bmcmgr_db_run save-sim) || return $?
+		elif ((code)); then
+			return "$code"
+		fi
+		rf_data=$proposal
+	fi
 }

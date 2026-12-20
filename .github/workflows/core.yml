@@ -27,6 +27,7 @@ jobs:
       - run: bash tests/check.sh
       - run: python3 tests/redfish.py
       - run: python3 tests/devices.py
+      - run: python3 tests/hardware.py
       - run: sudo apt-get install -y python3-secretstorage dbus-daemon gnome-keyring
       - run: /usr/bin/python3 tests/secret_service.py
       - run: /usr/bin/python3 tests/prompt.py

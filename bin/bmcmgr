@@ -14,6 +14,8 @@ if [[ -x $root/helpers/windows/jq.exe && ($OSTYPE == msys* || $OSTYPE == cygwin*
 fi
 # shellcheck source=lib/protocol/redfish.sh
 source "$root/lib/protocol/redfish.sh" || exit 1
+# shellcheck source=lib/modules/hardware.sh
+source "$root/lib/modules/hardware.sh" || exit 1
 # shellcheck source=lib/protocol/client.sh
 source "$root/lib/protocol/client.sh" || exit 1
 # shellcheck source=lib/platform/runtime.sh

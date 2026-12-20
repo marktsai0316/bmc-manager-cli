@@ -126,7 +126,27 @@ def connect(folder, preview):
         db.execute("INSERT INTO schema_version VALUES(1,?,?)", (now(), checksum))
         db.execute("PRAGMA user_version=1")
     else:
-        require(version == 1 and db.execute("SELECT migration_checksum FROM schema_version WHERE version=1").fetchone()[0] == checksum)
+        require(version in (1, 2) and db.execute("SELECT migration_checksum FROM schema_version WHERE version=1").fetchone()[0] == checksum)
+    sql = MIGRATION.with_name("002.sql").read_text(encoding="utf8")
+    checksum = hashlib.sha256(sql.encode()).hexdigest()
+    if version < 2:
+        if version == 1 and not preview:
+            backup = folder / ("devices-v1-" + uuid.uuid4().hex + ".sqlite3")
+            source = sqlite3.connect(file.as_uri()+"?mode=ro", uri=True)
+            dest = sqlite3.connect(backup)
+            try:
+                source.backup(dest)
+                require(dest.execute("PRAGMA integrity_check").fetchone()[0] == "ok")
+            finally:
+                dest.close()
+                source.close()
+        for stmt in sql.split(";"):
+            if stmt.strip():
+                db.execute(stmt)
+        db.execute("INSERT INTO schema_version VALUES(2,?,?)", (now(), checksum))
+        db.execute("PRAGMA user_version=2")
+    else:
+        require(db.execute("SELECT migration_checksum FROM schema_version WHERE version=2").fetchone()[0] == checksum)
     require(db.execute("PRAGMA quick_check").fetchone()[0] == "ok")
     return db
 
@@ -135,17 +155,89 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
+def ca_path(path):
+    value = Path(path).resolve(strict=True)
+    require(value.is_file() and not any(ord(c)<32 for c in str(value)))
+    return str(value)
+
+
+def save_simulators(db):
+    request = json.load(sys.stdin)
+    nodes = request["nodes"]
+    require(isinstance(nodes,list) and 0 < len(nodes) <= 32)
+    result = []
+    pending = []
+    for node in nodes:
+        port = node["port"]
+        require(node["host"] == "127.0.0.1" and type(port) is int and 1 <= port <= 65535)
+        ca = ca_path(node["ca"])
+        current = db.execute("SELECT * FROM devices WHERE host='127.0.0.1' AND port=?", (port,)).fetchone()
+        if current:
+            alias = current["alias"]
+            action = "unchanged"
+            if ca != current["ca_file"]:
+                if not current["simulator"]:
+                    pending.append(dict(alias=alias, port=port, device_id=current["device_id"],
+                                        previous=current["ca_file"], ca=ca))
+                action = "updated"
+                db.execute("DELETE FROM inventory WHERE device_id=?", (current["device_id"],))
+                db.execute("UPDATE devices SET ca_file=?, updated_at=? WHERE alias=?", (ca,now(),alias))
+        else:
+            action = "added"
+            index = 1
+            while db.execute("SELECT 1 FROM devices WHERE alias=?", (f"bmc{index:02d}",)).fetchone():
+                index += 1
+            alias = f"bmc{index:02d}"
+            db.execute("INSERT INTO devices(device_id,alias,host,port,protocol,created_at,updated_at,ca_file,simulator) VALUES(?,?,'127.0.0.1',?,'redfish',?,?,?,1)",
+                       (str(uuid.uuid4()), alias, port, now(),now(),ca))
+        result.append(dict(alias=alias, host=node["host"],port=port,status="online",action=action))
+    # 確認前回滾整批並釋放鎖。重試時比對設備識別、端點及新舊 CA。
+    if request.get("approved", []) != pending:
+        db.rollback()
+        if "approved" in request:
+            print("Device or CA changed during confirmation. Run discovery again.", file=sys.stderr)
+            sys.exit(12)
+        print(json.dumps(dict(nodes=nodes, approved=pending)))
+        sys.exit(12)
+    db.execute("INSERT INTO audit_logs VALUES(?,?,?,?,?,?,?)",
+               (str(uuid.uuid4()),getpass.getuser(),"discover-save",now(),"ok",0,str(uuid.uuid4())))
+    return {"candidates":result}
+
+
+def inventory(db, op, device_id):
+    if op == "store":
+        content = sys.stdin.read(4194305)
+        require(len(content)<=4194304 and isinstance(json.loads(content),dict))
+        db.execute("INSERT OR REPLACE INTO inventory VALUES(?,?,?)",(device_id,now(),content))
+    row = db.execute("SELECT * FROM inventory WHERE device_id=?", (device_id,)).fetchone()
+    if not row:
+        return {}
+    age = time.time()-datetime.datetime.fromisoformat(row["observed_at"]).timestamp()
+    return dict(json.loads(row["value_json"]), observed_at=row["observed_at"],
+                stale=not 0 <= age < 300, source="cache" if op=="cache" else "live")
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("operation")
     parser.add_argument("subject", nargs="?")
+    parser.add_argument("--ca-file")
     for opt in ("host", "port", "credential", "alias"):
         parser.add_argument("--"+opt)
     for flag in ("portable", "dry-run", "clear-credential", "yes"):
         parser.add_argument("--"+flag, action="store_true")
     args = parser.parse_args()
     op = args.operation
+    if op in ("save-sim", "cache", "store"):
+        db = connect(directory(args.portable),False)
+        try:
+            result = save_simulators(db) if op=="save-sim" else inventory(db,op,args.subject)
+            db.commit()
+            print(json.dumps(result))
+        finally:
+            db.close()
+        return
     require(op in ("add", "edit", "remove", "list", "info", "resolve", "import", "export", "guard", "guard-all"))
     require(bool(args.subject) == (op not in ("list", "guard-all")) or op == "export")
     changes = {}
@@ -172,7 +264,7 @@ def main():
     if op in ("edit", "remove", "info", "resolve", "guard"):
         alias = name(args.subject)
     if op == "edit":
-        require(changes)
+        require(changes or args.ca_file)
     folder = directory(args.portable)
     if op in ("guard", "guard-all") and not (folder/"devices.sqlite3").exists():
         return
@@ -214,6 +306,11 @@ def main():
             else:
                 db.execute("INSERT INTO devices(device_id,alias,host,port,protocol,credential_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
                            (str(uuid.uuid4()), *item.values(), now(), now()))
+            if op == "edit" and (args.ca_file or args.host or args.port):
+                db.execute("DELETE FROM inventory WHERE device_id=?", (current["device_id"],))
+                db.execute("UPDATE devices SET ca_file=NULL,simulator=0 WHERE device_id=?", (current["device_id"],))
+            if args.ca_file:
+                db.execute("UPDATE devices SET ca_file=? WHERE alias=?", (ca_path(args.ca_file),item["alias"]))
         if write:
             ident = str(uuid.uuid4())
             db.execute("INSERT INTO audit_logs VALUES(?,?,?,?,?,?,?)", (ident,getpass.getuser(),op,now(),"ok",0,ident))

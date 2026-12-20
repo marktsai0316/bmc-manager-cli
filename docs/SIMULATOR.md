@@ -1,5 +1,87 @@
 # BMC 模擬器測試教學
 
+## Phase 5 快速開始（Windows PowerShell）
+
+在兩個 PowerShell 視窗切換到專案根目錄。需要 Python 3、Git for Windows、curl 和 jq。
+
+### 1. 在視窗 A 啟動兩台設備
+
+```powershell
+python simulator/redfish.py --count 2 --port 8443
+```
+
+兩台 HTTPS 服務分別使用 8443、8444。若埠已占用，換一組連續可用的埠。不指定 `--port` 時由系統分配。保持視窗 A 開啟。
+
+### 2. 在視窗 B 確認清單並儲存設備
+
+```powershell
+$file = Get-ChildItem "$env:TEMP\tmp*\instances.json" -File |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $file) { throw '找不到 instances.json，請先啟動模擬器。' }
+$file.FullName
+```
+
+請先核對路徑和視窗 A 印出的一致。若同時執行多組模擬器，最新清單可能屬於別組。只使用自己啟動的模擬器清單，其中指定的 CA 會用於 HTTPS 驗證。
+
+```powershell
+.\bmcmgr.cmd discover --simulator "$($file.FullName)" --save
+.\bmcmgr.cmd device list
+```
+
+只儲存驗證成功的本機端點。空資料庫會從 `bmc01` 開始分配別名。命令最後是 `--save`，不要加反斜線。
+
+#### 已手動登錄 demo01、demo02、demo03 時
+
+若同一 IP 和連接埠已由手動登錄的設備使用，且 CA 路徑缺失或不同，程式會列出別名、連接埠、新舊 CA 路徑，再顯示以下提示。
+
+```text
+Type yes to save this batch, or press Enter to cancel:
+```
+
+- 核對清單後輸入小寫 `yes` 並按 Enter，一次確認整批。原有別名和憑證關聯會保留，CA 變更時會清除舊清冊快取。
+- 直接按 Enter 或輸入其他文字會取消整批，結束碼為 12，不會新增或更新設備。非互動環境需要確認時也會取消。
+- 結果中的 `added`、`updated`、`unchanged` 分別代表新增、更新 CA 和未變更。重複儲存相同清單不會新增重複設備。手動登錄的設備仍維持手動管理，日後 CA 路徑變動會再次要求確認。
+
+若第一台原本叫 `demo01`，可直接測試：
+
+```powershell
+.\bmcmgr.cmd device ping demo01
+.\bmcmgr.cmd -d demo01 system info
+.\bmcmgr.cmd -d demo01 sensor list
+```
+
+### 3. 查詢系統、BMC 和感測器
+
+```powershell
+$Device = 'bmc01'  # 請換成 device list 中的實際別名，例如 demo01
+.\bmcmgr.cmd device ping $Device
+.\bmcmgr.cmd -d $Device system info
+.\bmcmgr.cmd -d $Device system cpu
+.\bmcmgr.cmd -d $Device system memory
+.\bmcmgr.cmd -d $Device system pcie
+.\bmcmgr.cmd -d $Device bmc info
+.\bmcmgr.cmd -d $Device sensor list
+.\bmcmgr.cmd -d $Device sensor temperature
+.\bmcmgr.cmd -d $Device sensor fan
+.\bmcmgr.cmd -d $Device sensor threshold
+```
+
+範例設備有兩顆 CPU、八條 64 GiB DIMM 和兩個風扇。CPU1 為 45 °C，電壓軌的 12100 mV 會顯示成 12.1 V。數值是固定測試資料。
+
+### 4. 更新及匯出清冊
+
+```powershell
+.\bmcmgr.cmd -d $Device inventory refresh
+.\bmcmgr.cmd -d $Device inventory list
+.\bmcmgr.cmd -d $Device inventory export | Set-Content -Encoding UTF8 ".\$Device-inventory.json"
+```
+
+匯出命令輸出 JSON，範例中的 Set-Content 會覆寫同名檔案。以別名匿名查詢時清冊快取保留五分鐘。感測器讀數每次重新查詢。
+
+### 5. 停止與重啟
+
+在視窗 A 輸入 `q` 再按 Enter，或按 Ctrl+C。**固定埠不會固定 CA**。下次使用相同起始埠重啟後，請完整重做步驟 2。相同端點會沿用自動分配的別名並更新 CA 路徑，不必刪掉再新增。
+
 ## 模擬器能做什麼？
 
 BMC 是伺服器上的基板管理控制器，管理工具可以透過 Redfish API 查詢設備資訊。這個模擬器在你的電腦上提供部分 Redfish API，讓你不用連接實體伺服器，就能用 `bmcmgr` 練習探索設備、驗證 HTTPS 連線及管理本機設備清單。
@@ -8,7 +90,7 @@ BMC 是伺服器上的基板管理控制器，管理工具可以透過 Redfish A
 
 1. **啟動服務**。在視窗 A 執行 `simulator/redfish.py` 後，每台模擬設備都只接受來自本機的連線。它們共用 `127.0.0.1`，由作業系統分配不同的連接埠（`$BmcPort`）。
 2. **驗證連線**。模擬器為每台設備產生臨時憑證。在視窗 B 執行 `bmcmgr` 時，透過 `--ca-file "$CA"` 指定該設備的 CA 憑證檔案，讓 CLI 驗證伺服器憑證，再讀取模擬器回傳的測試資料。
-3. **探索多台設備**。啟動兩台以上時，模擬器會把每台設備的位址、連接埠和 CA 憑證路徑寫入 `instances.json`。`discover --simulator` 會依清單逐台查詢 Redfish 版本，不會掃描區域網路，也不會自動將設備存入資料庫。
+3. **探索設備**。單台或多台都會產生 `instances.json`。`discover --simulator` 只查詢清單中的本機端點，加入 `--save` 才會寫入資料庫。
 
 ### `instances.json` 裡有哪些資料？
 
@@ -104,7 +186,7 @@ $LASTEXITCODE
 ```powershell
 .\bmcmgr.cmd -H 127.0.0.1 --port $BmcPort redfish root
 $LASTEXITCODE  # 10，未提供測試 CA
-.\bmcmgr.cmd @BMC redfish get /redfish/v1/Systems
+.\bmcmgr.cmd @BMC redfish get /redfish/v1/Item
 $LASTEXITCODE  # 4，未登入
 .\bmcmgr.cmd @BMC redfish get /redfish/v1/../test
 $LASTEXITCODE  # 2，拒絕不合法路徑
@@ -158,7 +240,7 @@ if (-not $file) {
 
 若同時執行多組模擬器，最新的清單可能屬於其他組。可先輸入 `$file.FullName` 核對視窗 A 顯示的路徑，或用上方的手動方式指定清單。
 
-探索成功時應看到每台模擬器的連接埠及 `online` 狀態。`discover` 只查詢，不會自動儲存。要讓設備出現在 `device list`，請繼續以下步驟。
+探索成功時應看到每台模擬器的連接埠及 `online` 狀態。若已使用 `--save`，可跳過下列手動註冊步驟。
 
 ### 從清單取得 `$BmcPort` 和 `$CA`
 

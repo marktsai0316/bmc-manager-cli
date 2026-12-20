@@ -2,7 +2,7 @@
 
 以 Bash 5.x 開發的 BMC 命令列管理工具，面向企業內網與本地部署，規劃支援 Redfish、IPMI 2.0、SSH、單台及批次管理。
 
-**Phase 4 開發版 0.4.0-dev.1** 新增 SQLite 設備管理、別名查詢及多台本機模擬器探索。尚未發布。Redfish 已具備送出寫入請求的能力，僅完成本機模擬器驗證。
+**Phase 5 開發版 0.5.0-dev.1** 新增唯讀硬體查詢、感測器及清冊匯出。參閱 [PowerShell 教學](docs/SIMULATOR.md)，從固定埠啟動、探索與儲存設備到查詢和匯出。僅完成本機模擬器驗證，尚未發布。
 
 ## 從原始碼執行
 Windows 已安裝 Git for Windows 時，可在專案根目錄用 PowerShell 或 CMD 執行以下命令。

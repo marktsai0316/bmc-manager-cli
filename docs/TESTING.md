@@ -1,5 +1,11 @@
 # 測試與驗收規範
 
+### 0.5.0-dev.1 本機驗證（T06）
+
+- Windows 和 WSL Ubuntu 執行 `tests/hardware.py`、`tests/devices.py`、`tests/shutdown.py` 通過。使用兩台本機 HTTPS 模擬器與臨時 SQLite，驗證 v1 備份與升級、重複儲存、CA 更新及錯誤 CA 拒絕、多 Systems、缺少健康欄位、CPU、DIMM、PCIe、Manager、感測器單位、零讀值、閾值、清冊匯出及過期重讀。硬體測試確認所有請求均為 GET。
+- 啟動測試涵蓋固定埠、單台和三台 Ctrl+C、輸入 q 退出及清理。Windows 啟動檔測試通過。WSL 另通過 `bash tests/check.sh`（12 項 Bats、ShellCheck、shfmt）、Redfish 和 Vault 回歸測試。
+- 未執行遠端 CI、真實 BMC 或不同廠牌的 Redfish 版本相容性測試。感測器查詢採 Chassis 的 Sensors 集合，未涵蓋舊版 Thermal/Power 端點。
+
 ### 0.4.0-dev.1 本機驗證（T02、T03 部分項目）
 
 - Windows 的 `python tests/devices.py` 與 WSL Ubuntu 的 `python3 tests/devices.py` 通過。測試使用兩台 127.0.0.1 HTTPS 模擬器與臨時 SQLite 資料庫，涵蓋去重、越界拒絕、設備操作、別名存取、JSON/CSV、整批回滾、憑證關聯保護、排他鎖、未知版本、損壞檔案及 Linux 權限拒絕。

@@ -43,6 +43,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def handle_request(self):
         s, path, verb = self.server, self.path, self.command
         s.requests.append((verb, path))
+        if verb == "GET" and path in s.hardware:
+            return self.send(200, s.hardware[path])
         if path == ROOT:
             return self.send(200, {"RedfishVersion": "1.16.0", "Systems": {"@odata.id": ROOT+"Systems"},
                                    "SessionService": {"@odata.id": ROOT+"Local"}})
@@ -114,7 +116,7 @@ class Revocations(http.server.BaseHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def fixture(expired=False, mismatch=False):
+def fixture(expired=False, mismatch=False, port=0, hardware=0):
     with tempfile.TemporaryDirectory() as folder, http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0), Revocations) as crls:
         ca = Path(folder) / "ca.pem"
@@ -162,7 +164,14 @@ commonName=supplied
         crls.crl = Path(folder, "test.der").read_bytes()
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(Path(folder, "test.pem"), Path(folder, "test.key"))
-        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        with http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+            server.hardware = {}
+            if hardware:
+                if __package__:
+                    from .hardware import resources
+                else:
+                    from hardware import resources
+                server.hardware = resources(hardware)
             # 延後至工作執行緒才交握，避免閒置連線阻塞 shutdown。
             server.socket = ctx.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
             server.token, server.password = None, secrets.token_hex(20) + '"\\! $'
@@ -194,8 +203,8 @@ def wait_for_stop():
             return
 
     print("Press Ctrl+C or type q and press Enter to stop.", file=sys.stderr, flush=True)
-    threading.Thread(target=read_command, daemon=True).start()
     try:
+        threading.Thread(target=read_command, daemon=True).start()
         # Windows Python 3.12 無限等待時可能無法處理 Ctrl+C。
         while not stop.wait(0.1):
             pass
@@ -207,15 +216,25 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--count", type=int, choices=range(1, 33), default=1)
+    parser.add_argument("--port", type=int, default=0)
     options = parser.parse_args()
+    if not 0 <= options.port <= 65536-options.count:
+        parser.error("Invalid port range")
     with contextlib.ExitStack() as stack:
-        instances = [stack.enter_context(fixture()) for _ in range(options.count)]
-        if options.count > 1:
-            manifest = instances[0][1].parent / "instances.json"
-            manifest.write_text(json.dumps([dict(host="127.0.0.1", port=s.server_port, ca=str(c))
-                                            for s, c in instances]))
-            print(f'discover --simulator "{manifest}"', flush=True)
-        for server, ca in instances:
-            print(f'-H 127.0.0.1 --port {server.server_port} --ca-file "{ca}" redfish root', flush=True)
-        wait_for_stop()
+        try:
+            instances = [stack.enter_context(fixture(port=options.port+i if options.port else 0,
+                                                     hardware=i+1)) for i in range(options.count)]
+        except OSError as exc:
+            parser.error(str(exc))
+        manifest = instances[0][1].parent / "instances.json"
+        manifest.write_text(json.dumps([dict(host="127.0.0.1", port=s.server_port, ca=str(c))
+                                        for s, c in instances]))
+        with contextlib.suppress(KeyboardInterrupt):
+            if options.count > 1:
+                print(f'discover --simulator "{manifest}"', flush=True)
+            for server, ca in instances:
+                print(f'-H 127.0.0.1 --port {server.server_port} --ca-file "{ca}" redfish root', flush=True)
+            if options.count == 1:
+                print(f'discover --simulator "{manifest}"', flush=True)
+            wait_for_stop()
     print("Simulator stopped.", flush=True)

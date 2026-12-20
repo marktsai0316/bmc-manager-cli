@@ -1,0 +1,3 @@
+ALTER TABLE devices ADD COLUMN ca_file TEXT;
+ALTER TABLE devices ADD COLUMN simulator INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE inventory(device_id TEXT PRIMARY KEY REFERENCES devices(device_id) ON DELETE CASCADE, observed_at TEXT NOT NULL, value_json TEXT NOT NULL);

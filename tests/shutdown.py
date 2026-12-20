@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import socket
 import subprocess
 import sys
 
@@ -10,7 +11,13 @@ root = Path(__file__).resolve().parents[1]
 
 
 def exercise(count, key):
-    proc = subprocess.Popen([sys.executable, "simulator/redfish.py", "--count", str(count)],
+    argv = [sys.executable, "simulator/redfish.py", "--count", str(count)]
+    if key == "q":
+        with socket.socket() as reserved:
+            reserved.bind(("127.0.0.1", 0))
+            port = reserved.getsockname()[1]
+        argv += ["--port", str(port)]
+    proc = subprocess.Popen(argv,
                             cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     try:
         if count > 1:
@@ -18,6 +25,9 @@ def exercise(count, key):
         paths = [Path(re.search(r'--ca-file "([^"]+)"', proc.stdout.readline())[1])
                  for _ in range(count)]
         if key == "q":
+            manifest = paths[0].parent / "instances.json"
+            import json
+            assert json.loads(manifest.read_text())[0]["port"] == port
             proc.stdin.write("q\n")
             proc.stdin.flush()
         elif os.name == "nt":

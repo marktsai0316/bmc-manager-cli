@@ -1,5 +1,18 @@
 # CLI 命令契約 v1.0（設計）
 
+## 0.5.0-dev.1 硬體查詢
+
+用 `-d ALIAS` 或 `-H HOST --port PORT --ca-file FILE` 指定設備。支援 `-o json`，預設表格。多個系統會全部列出，零件以 Parent 表示所屬系統。缺值以 JSON null 或表格中的短橫線表示。
+
+| 命令 | 子命令 |
+|---|---|
+| system | info、cpu、memory、pcie、inventory |
+| bmc | info、version、time、status |
+| inventory | list、refresh、export（直接輸出 JSON） |
+| sensor | list、temperature、voltage、current、fan、power、threshold |
+
+`device add`、`device edit` 可用 `--ca-file FILE` 保存 CA 路徑。查詢時明確指定的 CA 優先。修改主機或埠會清除原路徑，請同時提供新的 CA。庫存快取只用於匿名別名查詢。指定使用者或直接指定主機時即時讀取。詳細流程見 [模擬器教學](SIMULATOR.md)。
+
 ## 0.4.0-dev.1 設備管理
 
 支援 `device list`、`device info ALIAS`、`device add ALIAS -H HOST [--port PORT]`、`device edit ALIAS [--alias NEW] [-H HOST] [--port PORT]`、`device remove ALIAS`。新增與修改可指定 `-c ID` 驗證並關聯現有憑證。使用 `device edit ALIAS --clear-credential` 解除關聯。變更需互動確認或明確指定 `--yes`，可先用 `--dry-run`。
