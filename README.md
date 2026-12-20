@@ -4,7 +4,7 @@ bmcmgr 是以 Bash 5 開發的 Redfish 命令列工具，可登錄 BMC、查詢�
 
 **Phase 7.2 · `0.7.0-dev.2` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
 
-[模擬器完整教學](docs/SIMULATOR.md) · [命令參考](docs/CLI.md) · [Windows 打包說明](docs/PACKAGING.md) · [變更紀錄](CHANGELOG.md)
+[Windows PowerShell 使用手冊](docs/WINDOWS.md) · [模擬器完整教學](docs/SIMULATOR.md) · [命令參考](docs/CLI.md) · [Windows 打包說明](docs/PACKAGING.md) · [變更紀錄](CHANGELOG.md)
 
 ## Windows 快速入門
 

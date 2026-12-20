@@ -1,0 +1,659 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BMC Manager CLI · Windows 操作手冊</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183447;background:#e9eff2;font:16px/1.78 "Microsoft JhengHei",sans-serif}a{color:#007366;text-decoration:none}b,em{color:#078476}nav{position:fixed;width:288px;inset:0 auto 0 0;overflow:auto;background:#0d263a;color:white;padding:28px 17px}nav a{display:block;font-size:14px;padding:8px;color:#dbebf0;border-radius:5px}nav a:hover,nav a.active{background:#194459;color:white}nav b{color:#61dfc6;margin-right:10px;font:14px Consolas}nav strong{font: bold 22px 'Segoe UI'}input{width:100%;padding:11px;border:1px solid #486276;background:#153448;color:white;margin:18px 0 10px;border-radius:5px}input::placeholder{color:#c3d5db}main{margin-left:288px;padding:32px}section{max-width:960px;margin:0 auto 24px;background:white;padding:5%;border-radius:9px;position:relative;overflow-wrap:anywhere}#cover{color:white;background:radial-gradient(ellipse at 80% 52%,#144d60,#081f32 75%);overflow:hidden}#cover svg{width:100%;display:block;margin:30px 0}h1{font:700 clamp(38px,5vw,72px)/1.1 'Segoe UI';letter-spacing:-2px;margin:64px 0 8px}#cover h2{font-size:32px;margin:12px 0;color:#e7f9fa}#cover p{color:#b9d5dd}small,header,footer{font:bold 12px 'Segoe UI';letter-spacing:1.8px;color:#00786d}#cover small{color:#65ebcb}header,footer,.row{display:flex;justify-content:space-between;align-items:center}header{padding-bottom:14px;border-bottom:1px solid #bad1d7}footer{margin-top:30px;border-top:1px solid #bad1d7;padding-top:13px}h2{font-size:30px;line-height:1.35;margin:24px 0;color:#102d44}h2 b{font: bold 1.15em 'Segoe UI';margin-right:.55em}h3{border-left:4px solid #12ad90;padding-left:12px;color:#133f56;font-size:1.17em;margin:1.3em 0 .65em}p,ul,ol,table,pre{margin:.82em 0}li{margin:.32em 0}ul,ol{padding-left:1.55em}li::marker{color:#008878;font-weight:bold}table{border-collapse:collapse;width:100%;font-size:.94em;line-height:1.55}th,td{padding:.55em .8em;border-bottom:1px solid #d6e1e5;text-align:left;vertical-align:top}th{background:#164057;color:white}td:first-child{min-width:6em;color:#124358;font-weight:bold}tr:nth-child(even){background:#eff6f7}code{font: .95em/1.5 Consolas,"Microsoft JhengHei",monospace;color:#006c61;background:#eaf5f3;border-radius:3px;padding:1px 4px}pre{background:#0c273b;color:#e3f2f9;border-radius:6px;padding:12px 17px;white-space:pre-wrap;position:relative;line-height:1.45}pre:before{content:"❯_   PowerShell";display:block;color:#5fe6c6;font:bold 12px Consolas;margin-bottom:7px}pre code{font-size:.89em;background:none;color:inherit;padding:0}button{cursor:pointer;border:none;color:#b7fbe7;background:#20465b;padding:5px 12px;border-radius:4px}pre button{position:absolute;right:10px;top:7px}p:has(>strong:first-child){background:#fff5df;border-left:4px solid #e9a134;padding:12px}#toc a{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #d9e6e8;color:#17384a;font-weight:bold}#toc b{width:48px;font:20px Consolas;color:#028472}#toc span{margin-left:auto;font:14px Consolas}#toc p{font-size:.94em}mark{background:#ffdf89;color:#172c39}#cover .row{border-top:1px solid #406474;padding-top:19px}#cover .tag{letter-spacing:4px;font: bold 15px 'Segoe UI';color:#78fada}#hit{font-size:13px;color:#91e5d0}
+@media(max-width:900px){nav{position:static;width:auto;padding:16px}nav a{display:none}nav a:first-of-type{display:block}main{margin:0;padding:10px}section{padding:20px}h2,#cover h2{font-size:24px}body{font-size:15px}table{font-size:13px}td,th{padding:6px}input,#hit{display:none}}
+.flow{padding:18px;background:#edf6f5;border-top:3px solid #139783;margin-top:24px}.flow small{display:block;margin-bottom:14px}.flow div{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#088576}.flow span{background:white;padding:12px 5px;text-align:center;flex:1;font-weight:bold;font-size:.92em;color:#19394e}.flow i{display:block;font:13px Consolas;color:#00766e;margin-top:6px}#toc footer a{border:none;padding:0;font-size:12px} @page{size:A4;margin:0}
+@media print{*{print-color-adjust:exact}nav,button{display:none}main{margin:0;padding:0}body{background:white;font-size:15px;line-height:1.62}section{width:210mm;height:296.8mm;padding:14mm 15mm;margin:0;border-radius:0;break-after:page}section:last-child{break-after:auto}footer{position:absolute;bottom:12mm;left:15mm;right:15mm}h2{font-size:28px;margin:20px 0}#cover{padding:20mm 17mm}#cover h1{font-size:69px;margin-top:95px}#cover h2{font-size:37px}#cover svg{margin:55px -60px;width:calc(100% + 120px)}#cover .row{position:absolute;bottom:20mm;left:17mm;right:17mm}#toc a{padding:10px 0}#toc p{font-size:15px}pre{padding:11px 14px}.body{display:flow-root}pre code{font-size:13.3px}a{color:inherit}}
+@media print{#install .body{zoom:1.00}#install-2 .body{zoom:1.00}#start .body{zoom:1.00}#start-2 .body{zoom:1.00}#tls .body{zoom:1.00}#options .body{zoom:1.00}#options-2 .body{zoom:1.00}#devices .body{zoom:0.96}#hardware .body{zoom:1.00}#monitor .body{zoom:1.00}#monitor-2 .body{zoom:1.00}#power .body{zoom:1.00}#network .body{zoom:1.00}#bios .body{zoom:1.00}#boot .body{zoom:1.00}#redfish .body{zoom:0.99}#vault .body{zoom:1.00}#vault-2 .body{zoom:0.93}#errors .body{zoom:0.94}#errors-2 .body{zoom:1.00}}</style><nav><strong>&gt;_ BMC Manager</strong><input id="q" placeholder="搜尋指令，例如 boot" aria-label="搜尋指令"><div id="hit"></div><a href="#toc">目錄與閱讀指南</a><a href="#install"><b>01</b>安裝與驗收</a><a href="#start"><b>02</b>第一次探索與查詢</a><a href="#tls"><b>03</b>保留 demo01 並修復 TLS</a><a href="#options"><b>04</b>共用參數、設定與診斷</a><a href="#devices"><b>05</b>設備管理</a><a href="#hardware"><b>06</b>系統、BMC 與硬體清冊</a><a href="#monitor"><b>07</b>感測器、健康、監控與事件記錄</a><a href="#power"><b>08</b>電源操作與變更確認</a><a href="#network"><b>09</b>BMC 網路</a><a href="#bios"><b>10</b>BIOS 屬性與待套用設定</a><a href="#boot"><b>11</b>開機順序與指定開機目標</a><a href="#redfish"><b>12</b>Redfish 資源存取</a><a href="#vault"><b>13</b>登入資料與可攜式 Vault</a><a href="#errors"><b>14</b>自動化輸出與故障排除</a><button onclick="window.print()">列印手冊</button></nav>
+<main><section id="cover"><small>INFRASTRUCTURE   /   OPERATIONS GUIDE　　　　　　　　　 PHASE 7.3</small><h1>BMC Manager CLI</h1><h2>Windows 操作手冊</h2><p>從安裝與設備探索，到硬體監控與 Redfish 管理</p><svg viewBox="0 0 740 400" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="top" x2=".8" y2="1"><stop stop-color="#438399"/><stop offset="1" stop-color="#0c3048"/></linearGradient><pattern id="holes" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#53929d"/></pattern><g id="unit"><path d="M0 0 190 -92 530 -30 340 62Z" fill="url(#top)" stroke="#87d5d6"/><path d="M0 0 340 62V112L0 50Z" fill="#112f45" stroke="#73c9ce"/><path d="M340 62 530 -30V20L340 112Z" fill="#081d32" stroke="#5194aa"/><g transform="skewY(10.34)"><rect x="12" y="8" width="222" height="34" rx="3" fill="#071924"/><rect x="17" y="11" width="210" height="28" fill="url(#holes)"/><path stroke="#366079" stroke-width="4" d="M70 8V41M124 8V41M178 8V41"/><rect x="246" y="10" width="42" height="30" rx="3" fill="#071924"/><path stroke="#5ff3c6" stroke-width="4" d="M252 18h10m5 0h10m-25 8h10"/><circle cx="313" cy="25" r="10" stroke="#6ef8d3" stroke-width="2" fill="#143e51"/></g></g></defs>
+<g stroke="#377084" fill="none"><path d="M-60 0l900 -436M-60 -130l900 164"/><path d="M-60 27l900 -436M-60 -103l900 164"/><path d="M-60 54l900 -436M-60 -76l900 164"/><path d="M-60 81l900 -436M-60 -49l900 164"/><path d="M-60 108l900 -436M-60 -22l900 164"/><path d="M-60 135l900 -436M-60 5l900 164"/><path d="M-60 162l900 -436M-60 32l900 164"/><path d="M-60 189l900 -436M-60 59l900 164"/><path d="M-60 216l900 -436M-60 86l900 164"/><path d="M-60 243l900 -436M-60 113l900 164"/><path d="M-60 270l900 -436M-60 140l900 164"/><path d="M-60 297l900 -436M-60 167l900 164"/><path d="M-60 324l900 -436M-60 194l900 164"/><path d="M-60 351l900 -436M-60 221l900 164"/><path d="M-60 378l900 -436M-60 248l900 164"/><path d="M-60 405l900 -436M-60 275l900 164"/><path d="M-60 432l900 -436M-60 302l900 164"/><path d="M-60 459l900 -436M-60 329l900 164"/><path d="M-60 486l900 -436M-60 356l900 164"/><path d="M-60 513l900 -436M-60 383l900 164"/></g>
+<g stroke="#57e2c7" stroke-width="2" fill="none"><path d="M0 180l190 35M0 156l190 35M530 265l90 16 120-58M465 310l170 31 105-51"/><circle cx="620" cy="281" r="5" fill="#58ebc4"/></g>
+<g transform="translate(102 103)"><use href="#unit" y="140"/><use href="#unit" y="70"/><use href="#unit"/><path d="M85 -12l118-57 190 35 -118 57Z" fill="none" stroke="#65e6c3" stroke-width="2"/><text transform="translate(179 -23) skewY(10)" font-family="Consolas" font-size="22" fill="#a7ffe7">&gt;_ bmcmgr</text></g></svg><div class="row"><div class="tag">Windows x64　/　PowerShell</div><small>0.7.0-dev.3</small></div></section>
+<section id="toc"><header>CONTENTS <span>WINDOWS　 /　 POWERSHELL</span></header><h2>目錄與閱讀指南</h2><p>第一次使用，請從第 1、2 章開始。若已登錄 demo01，卻遇到 TLS 驗證錯誤，請直接看第 3 章。點選章名即可跳轉。</p><a href="#install"><b>01</b>安裝與驗收</a><a href="#start"><b>02</b>第一次探索與查詢</a><a href="#tls"><b>03</b>保留 demo01 並修復 TLS</a><a href="#options"><b>04</b>共用參數、設定與診斷</a><a href="#devices"><b>05</b>設備管理</a><a href="#hardware"><b>06</b>系統、BMC 與硬體清冊</a><a href="#monitor"><b>07</b>感測器、健康、監控與事件記錄</a><a href="#power"><b>08</b>電源操作與變更確認</a><a href="#network"><b>09</b>BMC 網路</a><a href="#bios"><b>10</b>BIOS 屬性與待套用設定</a><a href="#boot"><b>11</b>開機順序與指定開機目標</a><a href="#redfish"><b>12</b>Redfish 資源存取</a><a href="#vault"><b>13</b>登入資料與可攜式 Vault</a><a href="#errors"><b>14</b>自動化輸出與故障排除</a><p>請從含有 <code>bmcmgr.cmd</code> 的目錄執行範例。大寫參數請替換為實際值，方括號代表選填。變更前先核對目標並使用 <code>--dry-run</code> 預覽。</p><p>本開發版只在本機模擬器驗證，尚未支援 IPMI、SSH、批次管理、SSDP 或 IP 網段探索。</p></section><section id="install"><header>INSTALLATION <span>BMC MANAGER CLI　 /　 01</span></header><div class="body"><h2><b>01</b>安裝與驗收</h2><h3>方法 A　從原始碼執行</h3>
+<ol>
+<li>安裝 Git for Windows，保留預設安裝路徑，讓啟動器能找到 Bash 5 和 OpenSSL。安裝 Python 3（專案測試包使用 3.12），啟用 PATH。需要 jq 和支援 <code>header_json</code> 的 curl。若電腦已有這些工具，直接做下方檢查。</li>
+<li>可用 Windows 的 <code>winget</code> 逐項安裝缺少的工具。若沒有 <code>winget</code>，可使用 <a href="https://gitforwindows.org/">Git for Windows</a>、<a href="https://www.python.org/downloads/windows/">Python Windows 安裝程式</a> 和 <a href="https://github.com/jqlang/jq/releases">jq 專案發行檔</a>。也可將可信任的 Windows x64 jq 執行檔命名為 <code>jq.exe</code>，放在專案的 <code>helpers\windows</code>。</li>
+<li>安裝後重開 PowerShell。已有原始碼請直接進入目錄，不必重新下載。</li>
+</ol>
+<pre><code class="language-powershell">winget install --id Git.Git -e
+winget install --id Python.Python.3.12 -e
+winget install --id jqlang.jq -e
+</code></pre>
+<p>新下載時在預計存放專案的上層目錄執行下列指令。遠端分支與本機開發版可能不同，請核對版本。</p>
+<pre><code class="language-powershell">git clone https://github.com/marktsai0316/bmc-manager-cli.git
+Set-Location .\bmc-manager-cli
+</code></pre>
+<p>已有專案時，在兩個 PowerShell 視窗各執行一次。請輸入含有 <code>bmcmgr.cmd</code> 的目錄完整路徑。</p>
+<pre><code class="language-powershell">Set-Location -LiteralPath (Read-Host &#39;輸入專案目錄&#39;).Trim(&#39;&quot;&#39;)
+python --version
+python -c &quot;import sqlite3; print(sqlite3.sqlite_version)&quot;
+</code></pre>
+</div></section><section id="install-2"><header>INSTALLATION <span>BMC MANAGER CLI　 /　 01</span></header><div class="body"><h2><b>01</b>測試包與安裝檢查</h2><h3>方法 B　解壓 Windows 測試包</h3>
+<p>使用同次建置且來源可信的 ZIP 和 SHA-256 檔。在存放檔案的目錄中執行。目的目錄請選空白的新目錄。測試包尚未簽章，雜湊比對只能確認檔案與提供的摘要相符。</p>
+<pre><code class="language-powershell">$Base = &#39;bmcmgr-windows-x64-0.7.0-dev.3&#39;
+$Expected = ((Get-Content &quot;$Base.sha256&quot; -Raw).Trim() -split &#39;\s+&#39;)[0]
+if ((Get-FileHash &quot;$Base.zip&quot; -Algorithm SHA256).Hash -ne $Expected) {
+    throw &#39;SHA-256 不符，停止解壓&#39;
+}
+Expand-Archive -LiteralPath &quot;$Base.zip&quot; -DestinationPath &quot;.\$Base&quot;
+Set-Location &quot;.\$Base&quot;
+Get-ChildItem -Recurse -Filter bmcmgr.cmd
+</code></pre>
+<p>切換到上一步列出的 <code>bmcmgr.cmd</code> 所在目錄。請保留完整目錄結構。測試包內含 Bash、Python、SQLite、OpenSSL、jq 和 Vault helper，另需系統 curl 和 Windows PowerShell。自行建置請見 <a href="PACKAGING.md">Windows 打包</a>。</p>
+<h3>檢查安裝</h3>
+<pre><code class="language-powershell">Test-Path .\bmcmgr.cmd
+.\bmcmgr.cmd --version
+.\bmcmgr.cmd --help
+.\bmcmgr.cmd diag dependencies
+.\bmcmgr.cmd config list
+</code></pre>
+<p>第一行應為 <code>True</code>。確認版本，檢查 <code>bash</code>、<code>curl</code>、<code>jq</code>、<code>dirname</code> 是否為 <code>available</code>。<code>sqlite3</code> 命令列工具缺少時，另確認 Python 的 sqlite3 模組可載入。<code>ipmitool</code> 與 <code>ssh</code> 不影響本手冊的 Redfish 流程。依賴清單不會測試 Python、OpenSSL、Vault 或遠端設備。若出現 <code>Bash runtime missing</code>，請確認測試包完整，或檢查 <code>C:\Program Files\Git\usr\bin\bash.exe</code> 及使用者目錄下的 <code>AppData\Local\Programs\Git\usr\bin\bash.exe</code>。</p>
+</div></section><section id="start"><header>DISCOVERY <span>BMC MANAGER CLI　 /　 02</span></header><div class="body"><h2><b>02</b>第一次探索與查詢</h2><h3>視窗 A　啟動模擬器</h3>
+<pre><code class="language-powershell">$Python = if (Test-Path .\runtime\python\python.exe) { &#39;.\runtime\python\python.exe&#39; } else { &#39;python&#39; }
+&amp; $Python .\simulator\redfish.py --count 3 --port 8443
+</code></pre>
+<p>保持視窗開啟。三台設備都使用 <code>127.0.0.1</code>，連接埠依序為 8443、8444、8445。<code>--count</code> 可設 1–32，預設 1。若埠被占用，改用另一組連續埠或省略 <code>--port</code> 自動分配。複製畫面中 <code>discover --simulator</code> 後面引號內的完整路徑。</p>
+<h3>視窗 B　讀取清單，先查詢再儲存</h3>
+<pre><code class="language-powershell">$Manifest = (Read-Host &#39;貼上視窗 A 的 instances.json 完整路徑&#39;).Trim(&#39;&quot;&#39;)
+$file = Get-Item -LiteralPath $Manifest -ErrorAction Stop
+$Instances = @(Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json)
+$Instances | Format-Table host,port,ca
+.\bmcmgr.cmd discover --simulator &quot;$($file.FullName)&quot;
+</code></pre>
+<p><code>instances.json</code> 是這次啟動的清單。每筆的 <code>host</code> 是主機，<code>port</code> 是 HTTPS 埠，<code>ca</code> 是該設備的 <code>ca.pem</code> 檔案路徑。只使用自己啟動的模擬器清單。多組同時執行時，最新檔案未必是目標。</p>
+<table>
+<thead>
+<tr>
+<th>狀態</th>
+<th>意義與下一步</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>online</code></td>
+<td>已取得 Redfish 版本，可以儲存</td>
+</tr>
+<tr>
+<td><code>offline</code> / <code>timeout</code></td>
+<td>連線失敗或逾時，檢查服務及連接埠</td>
+</tr>
+<tr>
+<td><code>untrusted</code></td>
+<td>TLS 驗證失敗，核對同一筆的埠和 CA</td>
+</tr>
+<tr>
+<td><code>unknown</code></td>
+<td>其他錯誤，用第 3 節直接查詢以取得診斷</td>
+</tr>
+</tbody></table>
+</div></section><section id="start-2"><header>DISCOVERY <span>BMC MANAGER CLI　 /　 02</span></header><div class="body"><h2><b>02</b>儲存設備與驗證連線</h2><p><code>discover</code> 只處理清單中最多 32 筆本機端點，按埠去重。省略 <code>--save</code> 時不寫入設備資料庫。確認上表結果後執行下段。若出現舊、新 CA 對照，請先核對別名和路徑，確定後輸入 <code>yes</code>，直接按 Enter 會取消整批。</p>
+<pre><code class="language-powershell">$Saved = .\bmcmgr.cmd discover --simulator &quot;$Manifest&quot; --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw &#39;未完成儲存，請查看錯誤訊息&#39; }
+$Nodes = @($Saved.results[0].data.candidates)
+$Nodes | Format-Table alias,host,port,status,action
+$Device = $Nodes[0].alias
+if (-not $Device) { throw &#39;沒有已儲存的設備&#39; }
+.\bmcmgr.cmd device info $Device
+.\bmcmgr.cmd device ping $Device
+.\bmcmgr.cmd -d $Device system info
+</code></pre>
+<p>只有 <code>online</code> 的設備會儲存。<code>added</code> 代表新增並分配首個可用的 <code>bmc01</code>、<code>bmc02</code> 等別名，<code>updated</code> 代表相同主機與埠的 CA 路徑已更新，<code>unchanged</code> 代表沿用資料。手動登錄的設備會保留別名，更新 CA 須互動確認。CA 改變會清除舊清冊快取。<code>--save</code> 不接受 <code>--yes</code> 或 <code>--dry-run</code>。</p>
+<p>成功時 <code>system info</code> 會列出型號、序號、BIOS、電源、CPU、記憶體與健康狀態。後文的 <code>$Device</code> 都指目前選定的別名。另開視窗時，先執行 <code>.\bmcmgr.cmd device list</code>，再依實際結果設定，例如 <code>$Device = &#39;demo01&#39;</code>。</p>
+<p>完成所有練習後才在視窗 A 輸入 <code>q</code> 並按 Enter，或按 Ctrl+C。正常停止會清除暫存清單及憑證，設備記錄仍保留。</p>
+<aside class="flow"><small>探索流程</small><div><span>設備清單<i>instances.json</i></span> → <span>驗證連線<i>online</i></span> → <span>儲存別名<i>--save</i></span> → <span>查詢主機<i>system info</i></span></div></aside></div></section><section id="tls"><header>TLS & CERTIFICATES <span>BMC MANAGER CLI　 /　 03</span></header><div class="body"><h2><b>03</b>保留 demo01 並修復 TLS</h2><p>若模擬器重啟後沿用相同埠，先用第 2 節重新選取本次清單並執行 <code>--save</code>。若只想修復一台，可在視窗 B 使用下列流程。<code>--ca-file</code> 指向簽發伺服器憑證的 CA 公開憑證檔。請勿填入 <code>instances.json</code>、私鑰或另一台設備的 CA。</p>
+<pre><code class="language-powershell">$Device = &#39;demo01&#39;
+.\bmcmgr.cmd device info $Device
+$Manifest = (Read-Host &#39;貼上目前 instances.json 的路徑&#39;).Trim(&#39;&quot;&#39;)
+$Instances = @(Get-Content -LiteralPath $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json)
+$BmcPort = [int](Read-Host &#39;輸入目標模擬器目前的連接埠，例如 8443&#39;)
+$Match = @($Instances | Where-Object { $_.host -eq &#39;127.0.0.1&#39; -and $_.port -eq $BmcPort })
+if ($Match.Count -ne 1) { throw &#39;找不到唯一相符的本機設備&#39; }
+$CA = $Match[0].ca
+if (-not (Test-Path -LiteralPath $CA -PathType Leaf)) { throw &#39;CA 檔案不存在&#39; }
+.\bmcmgr.cmd -H 127.0.0.1 --port $BmcPort --ca-file &quot;$CA&quot; system info
+</code></pre>
+<p>確認直接查詢成功，並且 <code>device info</code> 的主機為 <code>127.0.0.1</code>。若埠相同，可用 <code>.\bmcmgr.cmd -d $Device --ca-file &quot;$CA&quot; system info</code> 暫時指定 CA。要永久更新該筆記錄，請先預覽，再執行並依提示輸入 <code>edit</code>。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd device edit $Device --port $BmcPort --ca-file &quot;$CA&quot; --dry-run
+.\bmcmgr.cmd device edit $Device --port $BmcPort --ca-file &quot;$CA&quot;
+.\bmcmgr.cmd device info $Device
+.\bmcmgr.cmd -d $Device system info
+</code></pre>
+<p>資料庫只保存路徑。手動編輯主機、埠或 CA 會重設模擬器標記，改主機或埠時須同時提供新 CA。若新端點已被其他別名使用，先查 <code>device list</code>，避免重複登錄。</p>
+</div></section><section id="options"><header>CLI BASICS <span>BMC MANAGER CLI　 /　 04</span></header><div class="body"><h2><b>04</b>共用參數、設定與診斷</h2><table>
+<thead>
+<tr>
+<th>參數</th>
+<th>使用方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>-h</code>、<code>--help</code>、<code>--version</code></td>
+<td>查看用法或版本。例 <code>.\bmcmgr.cmd boot --help</code></td>
+</tr>
+<tr>
+<td><code>-d</code>、<code>--device ALIAS</code></td>
+<td>以別名載入主機、埠與 CA。不可另加 <code>-H</code> 或 <code>--port</code></td>
+</tr>
+<tr>
+<td><code>-H</code>、<code>--host HOST</code>、<code>--port N</code></td>
+<td>直接指定主機與 1–65535 的埠，預設 HTTPS 443。主機不含協定或路徑</td>
+</tr>
+<tr>
+<td><code>--ca-file FILE</code></td>
+<td>本次查詢優先使用此 CA。省略時使用設備記錄或系統信任設定</td>
+</tr>
+<tr>
+<td><code>-u</code>、<code>--user USER</code>、<code>--auth session</code> 或 <code>--auth basic</code></td>
+<td>指定登入名稱與驗證方式，詳見第 12 節</td>
+</tr>
+<tr>
+<td><code>-o</code>、<code>--output table</code> 或 <code>--output json</code></td>
+<td>預設表格。一般輸出不支援 CSV，設備匯出另有 CSV 功能</td>
+</tr>
+<tr>
+<td><code>-t</code>、<code>--timeout SEC</code></td>
+<td>單次請求逾時秒數，正整數，預設 30</td>
+</tr>
+<tr>
+<td><code>--retry N</code></td>
+<td>Redfish 唯讀請求遇 429 或 503 時的重試次數，0–5，預設 2。探索固定為 0</td>
+</tr>
+<tr>
+<td><code>--portable</code></td>
+<td>改用專案內設備資料和可攜式登入資料。每次呼叫都要加，解壓 ZIP 不會自動啟用</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>僅支援變更命令。仍可能連線、驗證身分、讀取資源和版本</td>
+</tr>
+<tr>
+<td><code>--</code></td>
+<td>停止選項解析，後續字串視為位置參數</td>
+</tr>
+</tbody></table>
+<aside class="flow"><small>選擇連線方式</small><div><span>已登錄設備<i>-d ALIAS</i></span> → <span>或直接指定<i>-H HOST</i></span> → <span>驗證憑證<i>--ca-file FILE</i></span></div></aside></div></section><section id="options-2"><header>CLI BASICS <span>BMC MANAGER CLI　 /　 04</span></header><div class="body"><h2><b>04</b>設定檔與診斷</h2><h3>設定值</h3>
+<pre><code class="language-powershell">.\bmcmgr.cmd config list
+.\bmcmgr.cmd config get mode
+.\bmcmgr.cmd config get output
+.\bmcmgr.cmd config get timeout
+.\bmcmgr.cmd config get retry
+.\bmcmgr.cmd --portable config list
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>一般模式</th>
+<th><code>--portable</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>設定檔</td>
+<td><code>%LOCALAPPDATA%\bmcmgr\config.json</code></td>
+<td><code>.\configs\config.json</code></td>
+</tr>
+<tr>
+<td>設備資料庫</td>
+<td><code>%LOCALAPPDATA%\bmcmgr\data\devices.sqlite3</code></td>
+<td><code>.\data\devices.sqlite3</code></td>
+</tr>
+</tbody></table>
+<p>設定檔可省略。若自行建立，使用 UTF-8 JSON，例如 <code>{&quot;output&quot;:&quot;table&quot;,&quot;timeout&quot;:30,&quot;retry&quot;:2}</code>。<code>mode</code> 由啟動參數決定。此版僅 <code>config list/get</code> 載入設定檔，請在實際查詢明列重要參數。尚無 <code>config set/reset</code>。</p>
+<h3>診斷順序</h3>
+<pre><code class="language-powershell">.\bmcmgr.cmd diag
+.\bmcmgr.cmd diag dependencies
+.\bmcmgr.cmd -d $Device diag
+.\bmcmgr.cmd -d $Device diag network
+.\bmcmgr.cmd -d $Device diag tls
+.\bmcmgr.cmd -d $Device diag redfish
+.\bmcmgr.cmd -d $Device -t 15 --retry 0 redfish root
+</code></pre>
+<p>未指定設備的 <code>diag</code> 列出依賴。指定設備的 <code>diag</code>、<code>diag network</code> 和 <code>diag tls</code> 都會讀取 HTTPS 服務根目錄，同時涉及連線、憑證和 Redfish 回應。<code>diag redfish</code> 驗證服務版本。<code>redfish root</code> 可進一步查看服務提供的資源連結。</p>
+</div></section><section id="devices"><header>DEVICES <span>BMC MANAGER CLI　 /　 05</span></header><div class="body"><h2><b>05</b>設備管理</h2><p><code>device</code> 後面的別名是位置參數。<code>device list</code> 只列本機記錄，<code>device info</code> 用來核對主機、埠、<code>ca_file</code>、<code>simulator</code> 與 <code>credential_id</code>，<code>device ping</code> 會實際查詢 Redfish HTTPS。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd device list
+.\bmcmgr.cmd device info $Device
+.\bmcmgr.cmd device ping $Device
+</code></pre>
+<p>以下是獨立範例。新增前請先從第 3 節取得 <code>$BmcPort</code> 與 <code>$CA</code>，並確定該端點尚未登錄。若已用 <code>discover --save</code>，直接使用現有別名。別名長 1–64 字元，以英數開頭，其餘可用英數、底線和連字號。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd device add lab01 -H 127.0.0.1 --port $BmcPort --ca-file &quot;$CA&quot; --dry-run
+.\bmcmgr.cmd device edit lab01 --alias rack01 --dry-run
+.\bmcmgr.cmd device edit lab01 -H 127.0.0.1 --port $BmcPort --ca-file &quot;$CA&quot; --dry-run
+.\bmcmgr.cmd device edit lab01 -c labuser --dry-run
+.\bmcmgr.cmd device edit lab01 --clear-credential --dry-run
+.\bmcmgr.cmd device remove lab01 --dry-run
+</code></pre>
+<ul>
+<li><code>add</code> 新增、<code>edit</code> 修改、<code>remove</code> 刪除本機記錄。移除前先匯出備份，移除記錄不會關閉模擬器。改名後請改用新別名。</li>
+<li><code>-c ID</code> 或 <code>--credential ID</code> 可在新增或修改時驗證並關聯現有登入項目。<code>--clear-credential</code> 解除關聯，兩者互斥。關聯不會自動登入。</li>
+<li>確定要執行某一行時，移除該行的 <code>--dry-run</code>，輸入提示中的 <code>add</code>、<code>edit</code>、<code>remove</code> 或 <code>import</code>。只有這四種設備資料變更可用 <code>--yes</code> 略過確認。</li>
+</ul>
+<h3>匯出與匯入</h3>
+<pre><code class="language-powershell">.\bmcmgr.cmd device export
+.\bmcmgr.cmd device export .\devices.json
+.\bmcmgr.cmd device export .\devices.csv
+.\bmcmgr.cmd device import .\devices.json --dry-run
+</code></pre>
+<p>不指定檔名時輸出 JSON。匯出到檔案不覆寫同名檔。JSON 以 <code>schema_version</code> 1 和 <code>devices</code> 陣列包裝。CSV 首列依序為 <code>alias,host,port,protocol,credential_id</code>。使用實際匯出的檔案當範本，協定填 <code>redfish</code>。登入密碼、CA 路徑與硬體快取不隨設備清單移轉。匯入前檢查別名和端點，直接匯回原資料庫通常會重複，衝突時整批回滾。匯入後重新核對 CA 與登入項目。</p>
+</div></section><section id="hardware"><header>INVENTORY <span>BMC MANAGER CLI　 /　 06</span></header><div class="body"><h2><b>06</b>系統、BMC 與硬體清冊</h2><p>以下表格的命令接在 <code>.\bmcmgr.cmd -d $Device</code> 後面。缺值可能顯示 <code>-</code> 或 JSON <code>null</code>。具有多個 System 時，用 <code>Parent</code> 判斷零件歸屬。</p>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>查詢內容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>system info</code></td>
+<td>主機型號、序號、BIOS、電源與硬體摘要</td>
+</tr>
+<tr>
+<td><code>system cpu</code></td>
+<td>處理器型號、核心等處理器資料</td>
+</tr>
+<tr>
+<td><code>system memory</code></td>
+<td>記憶體模組、容量與狀態</td>
+</tr>
+<tr>
+<td><code>system pcie</code></td>
+<td>PCIe 裝置清單</td>
+</tr>
+<tr>
+<td><code>system inventory</code></td>
+<td>綜合硬體清冊，等同 <code>inventory list</code></td>
+</tr>
+<tr>
+<td><code>bmc info</code></td>
+<td>管理控制器識別與機型</td>
+</tr>
+<tr>
+<td><code>bmc version</code></td>
+<td>BMC 韌體版本，與 CLI 的 <code>--version</code> 不同</td>
+</tr>
+<tr>
+<td><code>bmc status</code></td>
+<td>管理控制器運作與健康狀態</td>
+</tr>
+<tr>
+<td><code>bmc time</code></td>
+<td>BMC 時間與時區資訊</td>
+</tr>
+</tbody></table>
+<pre><code class="language-powershell">.\bmcmgr.cmd -d $Device system cpu
+.\bmcmgr.cmd -d $Device bmc version
+.\bmcmgr.cmd -d $Device inventory refresh
+.\bmcmgr.cmd -d $Device inventory list
+.\bmcmgr.cmd -d $Device inventory export | Set-Content -Encoding UTF8 &quot;.\$Device-inventory.json&quot;
+</code></pre>
+<p><code>refresh</code> 強制重讀，<code>list</code> 可沿用有效快取，<code>export</code> 直接輸出清冊 JSON。只有未指定使用者的別名查詢會使用設備快取。直接指定主機或使用 <code>-u</code> 會即時查詢。匯出前想要最新結果就先執行 <code>refresh</code>。<code>Set-Content</code> 會覆寫同名檔案。</p>
+</div></section><section id="monitor"><header>MONITORING <span>BMC MANAGER CLI　 /　 07</span></header><div class="body"><h2><b>07</b>感測器、健康、監控與事件記錄</h2><h3>感測器與健康摘要</h3>
+<table>
+<thead>
+<tr>
+<th>接在 <code>.\bmcmgr.cmd -d $Device</code> 後</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sensor list</code></td>
+<td>所有可讀感測器與數值</td>
+</tr>
+<tr>
+<td><code>sensor temperature</code>、<code>sensor fan</code></td>
+<td>溫度、風扇轉速</td>
+</tr>
+<tr>
+<td><code>sensor power</code>、<code>sensor voltage</code>、<code>sensor current</code></td>
+<td>功率、電壓、電流，依輸出的單位解讀</td>
+</tr>
+<tr>
+<td><code>sensor threshold</code></td>
+<td>查看告警門檻，僅供讀取</td>
+</tr>
+<tr>
+<td><code>health</code>、<code>health overall</code></td>
+<td>系統、BMC、CPU、記憶體、感測器等整體摘要</td>
+</tr>
+<tr>
+<td><code>health system</code>、<code>health bmc</code></td>
+<td>主機與管理控制器的健康狀態</td>
+</tr>
+<tr>
+<td><code>health sensor</code>、<code>health power</code></td>
+<td>感測器與電源健康狀態</td>
+</tr>
+</tbody></table>
+<p>先用 <code>health</code> 找出異常類別，再查看對應讀值和事件。<code>Unknown</code> 代表資料不足，不能判定為正常。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd -d $Device health
+.\bmcmgr.cmd -d $Device sensor temperature
+.\bmcmgr.cmd -d $Device sensor threshold
+.\bmcmgr.cmd -d $Device log critical
+</code></pre>
+<aside class="flow"><small>讀值異常時的查詢順序</small><div><span>整體狀態<i>health</i></span> → <span>溫度<i>sensor temperature</i></span> → <span>門檻<i>sensor threshold</i></span> → <span>事件<i>log critical</i></span></div></aside></div></section><section id="monitor-2"><header>MONITORING <span>BMC MANAGER CLI　 /　 07</span></header><div class="body"><h2><b>07</b>持續監控與事件記錄</h2><h3>持續觀察</h3>
+<pre><code class="language-powershell">.\bmcmgr.cmd -d $Device sensor watch --interval 2 --count 3
+.\bmcmgr.cmd -d $Device health watch --interval 5 --count 3
+.\bmcmgr.cmd -d $Device power watch --interval 5 --count 3
+.\bmcmgr.cmd -d $Device log watch --severity Critical --interval 10 --count 2
+</code></pre>
+<p>每輪輸出完整快照。<code>--interval</code> 是每輪後的等待秒數（1–9999，預設 5），<code>--count</code> 是總輪數（1–99999），省略後持續到 Ctrl+C 或發生錯誤。<code>power watch</code> 監看開關機狀態。<code>log watch</code> 可能重複顯示同一事件。加 <code>-o json</code> 時每行一份 JSON。監控不接受 <code>--password-stdin</code>。</p>
+<h3>事件篩選、匯出與清除</h3>
+<pre><code class="language-powershell">.\bmcmgr.cmd -d $Device log list
+.\bmcmgr.cmd -d $Device log list --severity Warning --since 2026-01-01
+.\bmcmgr.cmd -d $Device log critical
+.\bmcmgr.cmd -d $Device log export | Set-Content -Encoding UTF8 &quot;.\$Device-events.json&quot;
+.\bmcmgr.cmd -d $Device log clear --dry-run
+</code></pre>
+<p><code>--severity</code> 指定單一等級 <code>OK</code>、<code>Warning</code> 或 <code>Critical</code>。<code>--since YYYY-MM-DD</code> 包含指定日期。<code>critical</code> 僅查嚴重事件。<code>export</code> 輸出原始 JSON，可搭配篩選。</p>
+<p><strong>清除會刪除整個事件服務中的記錄。</strong> 先確認匯出檔可讀。<code>clear</code> 不接受篩選，必須能唯一識別 Manager 和 LogService。實際確認流程見下一節。</p>
+</div></section><section id="power"><header>POWER <span>BMC MANAGER CLI　 /　 08</span></header><div class="body"><h2><b>08</b>電源操作與變更確認</h2><pre><code class="language-powershell">.\bmcmgr.cmd -d $Device power status
+.\bmcmgr.cmd -d $Device power consumption
+.\bmcmgr.cmd -d $Device power supply
+.\bmcmgr.cmd -d $Device power restart --dry-run
+</code></pre>
+<p><code>status</code> 查詢開關機狀態。此版 <code>consumption</code> 與 <code>supply</code> 都讀取 Power 類型感測器。如需持續查看開關機狀態，使用 <code>power watch</code>。</p>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>Redfish 動作</th>
+<th>效果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>power on</code></td>
+<td>On</td>
+<td>開機</td>
+</tr>
+<tr>
+<td><code>power graceful-shutdown</code></td>
+<td>GracefulShutdown</td>
+<td>要求正常關機</td>
+</tr>
+<tr>
+<td><code>power restart</code></td>
+<td>GracefulRestart</td>
+<td>要求正常重啟</td>
+</tr>
+<tr>
+<td><code>power off</code></td>
+<td>ForceOff</td>
+<td>強制斷電，可能遺失未儲存資料</td>
+</tr>
+<tr>
+<td><code>power cycle</code></td>
+<td>PowerCycle</td>
+<td>斷電後重新上電，會中斷服務</td>
+</tr>
+<tr>
+<td><code>power reset</code></td>
+<td>ForceRestart</td>
+<td>強制重啟，可能遺失資料</td>
+</tr>
+</tbody></table>
+<p><strong>第 8–11 節與 <code>log clear</code> 的實際變更流程</strong></p>
+<ol>
+<li>執行 <code>device info</code> 核對別名、主機和埠。本手冊僅以本機模擬器演練。電源和清除事件可能影響實體設備，只有已辨識的回環模擬器可匿名操作。</li>
+<li>在選定命令後加 <code>--dry-run</code>，核對目標、動作及預覽結果。若設備未宣告該能力或無法選出唯一目標，先停止操作。</li>
+<li>確定要變更時，僅移除該行的 <code>--dry-run</code>。依畫面輸入動作和主機，例如 <code>restart</code>、<code>127.0.0.1</code>。不可用 <code>--yes</code> 跳過。</li>
+<li>收到 <code>accepted</code> 表示請求已被接受。用 <code>power status</code>、<code>log list</code> 或對應查詢驗證結果。逾時、斷線或版本衝突時，先讀取狀態再決定後續操作。</li>
+</ol>
+</div></section><section id="network"><header>NETWORK <span>BMC MANAGER CLI　 /　 09</span></header><div class="body"><h2><b>09</b>BMC 網路</h2><p>以下網路查詢要求單一 Manager。<code>network set</code>、第 10 節的 BIOS 變更與第 11 節的開機變更限本機 <code>127.0.0.1</code> 的 Redfish 1.16.0 模擬器。預覽會檢查相關資源、PATCH 能力及 ETag。</p>
+<table>
+<thead>
+<tr>
+<th>子命令</th>
+<th>顯示內容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>network info</code></td>
+<td>網路介面與 NTP 摘要</td>
+</tr>
+<tr>
+<td><code>network interface</code>、<code>network mac</code></td>
+<td>介面狀態、速度和 MAC 位址</td>
+</tr>
+<tr>
+<td><code>network ipv4</code>、<code>network ipv6</code></td>
+<td>IPv4、IPv6 位址</td>
+</tr>
+<tr>
+<td><code>network dns</code>、<code>network hostname</code></td>
+<td>DNS 伺服器、主機名稱和完整網域名稱</td>
+</tr>
+<tr>
+<td><code>network vlan</code>、<code>network dhcp</code></td>
+<td>VLAN 與 DHCPv4、DHCPv6 狀態</td>
+</tr>
+<tr>
+<td><code>network ntp</code></td>
+<td>校時服務狀態與伺服器</td>
+</tr>
+</tbody></table>
+<pre><code class="language-powershell">.\bmcmgr.cmd -d $Device network info
+.\bmcmgr.cmd -d $Device network set hostname lab-bmc --dry-run
+.\bmcmgr.cmd -d $Device network set dhcp on --dry-run
+.\bmcmgr.cmd -d $Device network set vlan 120 --dry-run
+.\bmcmgr.cmd -d $Device network set ntp on --dry-run
+</code></pre>
+<p>一次設定一項，介面設定限單一 <code>eth0</code>。主機名稱長 1–63 字元，限英數和連字號，首尾須為英數。<code>dhcp</code> 控制 DHCPv4，<code>ntp</code> 控制校時，均可用 <code>on</code> 或 <code>off</code>。VLAN 使用 1–4094 或 <code>off</code>。IPv4、IPv6、MAC、DNS 和 NTP 伺服器位址只供讀取。變更後使用對應查詢，例如 <code>network vlan</code>。</p>
+</div></section><section id="bios"><header>BIOS <span>BMC MANAGER CLI　 /　 10</span></header><div class="body"><h2><b>10</b>BIOS 屬性與待套用設定</h2><pre><code class="language-powershell">.\bmcmgr.cmd -d $Device bios info
+.\bmcmgr.cmd -d $Device bios registry
+.\bmcmgr.cmd -d $Device bios attributes
+.\bmcmgr.cmd -d $Device bios get PowerProfile
+.\bmcmgr.cmd -d $Device bios set PowerProfile Performance --dry-run
+.\bmcmgr.cmd -d $Device bios pending
+.\bmcmgr.cmd -d $Device bios reset-default --dry-run
+</code></pre>
+<p><code>info</code> 顯示 BIOS 版本和登錄表 ID。<code>registry</code> 列出可用值、預設值與唯讀限制。<code>attributes</code> 顯示所有生效值，<code>get NAME</code> 查單項。限單一 System，名稱與值區分大小寫。</p>
+<table>
+<thead>
+<tr>
+<th>模擬器屬性</th>
+<th>可用值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BootMode</code></td>
+<td><code>UEFI</code>、<code>Legacy</code></td>
+</tr>
+<tr>
+<td><code>HyperThreading</code>、<code>VirtualizationTechnology</code>、<code>TurboMode</code></td>
+<td><code>Enabled</code>、<code>Disabled</code></td>
+</tr>
+<tr>
+<td><code>SecureBoot</code></td>
+<td><code>Disabled</code>、<code>Enabled</code></td>
+</tr>
+<tr>
+<td><code>PowerProfile</code></td>
+<td><code>Balanced</code>、<code>Performance</code>、<code>PowerSaving</code></td>
+</tr>
+<tr>
+<td><code>MemoryFrequency</code></td>
+<td><code>4800</code>，唯讀</td>
+</tr>
+</tbody></table>
+<p>實際執行 <code>set NAME VALUE</code> 會暫存一項設定。<code>pending</code> 顯示下次開機要套用的差異，空物件表示沒有差異。要撤銷單項變更，重新設定為目前生效的值。<code>reset-default</code> 會以所有可寫屬性的預設值覆蓋待套用設定。經確認重啟模擬設備後，用 <code>get</code> 與 <code>pending</code> 比對結果。</p>
+<aside class="flow"><small>設定生效順序</small><div><span>暫存設定<i>bios set</i></span> → <span>確認差異<i>bios pending</i></span> → <span>重新開機<i>restart</i></span> → <span>查詢生效值<i>bios get</i></span></div></aside></div></section><section id="boot"><header>BOOT <span>BMC MANAGER CLI　 /　 11</span></header><div class="body"><h2><b>11</b>開機順序與指定開機目標</h2><p>本章適用於 Phase 7.3 開發版。若 <code>boot --help</code> 未列出下列命令，請先用 <code>--version</code> 確認版本。Phase 7.2 尚未提供此功能。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd -d $Device boot status
+.\bmcmgr.cmd -d $Device boot order
+.\bmcmgr.cmd -d $Device boot options
+.\bmcmgr.cmd -d $Device boot override pxe once --dry-run
+.\bmcmgr.cmd -d $Device boot override usb continuous --dry-run
+.\bmcmgr.cmd -d $Device boot override none --dry-run
+</code></pre>
+<p><code>status</code> 顯示指定目標 <code>Target</code>、模式 <code>Mode</code> 和模擬器上次開機目標 <code>LastBoot</code>。<code>order</code> 按優先順序列出參照碼，從 1 起算。<code>options</code> 可核對參照碼、名稱及啟用狀態。限單一 System，永久順序僅供查詢。</p>
+<p><code>boot override TARGET [MODE]</code> 的目標可用 <code>pxe</code>（網路）、<code>hdd</code>（硬碟）、<code>usb</code>、<code>cd</code>（光碟）或 <code>bios</code>（設定畫面）。省略模式時使用 <code>once</code>，只影響下次開機。<code>continuous</code> 持續生效。<code>override none</code> 取消指定，不加模式。設定本身不會觸發重啟。實際套用後，在下次開機前後各查一次 <code>boot status</code>。</p>
+<aside class="flow"><small>一次性網路開機</small><div><span>指定目標<i>pxe once</i></span> → <span>下次開機<i>PXE</i></span> → <span>恢復原順序<i>Disabled</i></span></div></aside></div></section><section id="redfish"><header>REDFISH <span>BMC MANAGER CLI　 /　 12</span></header><div class="body"><h2><b>12</b>Redfish 資源存取</h2><h3>匿名讀取與登入</h3>
+<pre><code class="language-powershell">.\bmcmgr.cmd -d $Device redfish root
+.\bmcmgr.cmd -d $Device redfish get /redfish/v1/Systems -o json
+</code></pre>
+<p>從 <code>root</code> 回應中的 <code>@odata.id</code> 取得實際路徑，使用以 <code>/redfish/v1/</code> 開頭的 URI。GET 可彙整集合，最多 32 頁，回應與合併集合上限 4 MiB。服務回傳的絕對連結必須同來源。</p>
+<p>一般模擬器查詢可匿名完成。若目標要求登入且已取得授權，使用下列其中一種方式。密碼依隱藏提示輸入，請勿寫在參數、環境變數或檔案中。</p>
+<pre><code class="language-powershell">$User = Read-Host &#39;輸入獲授權的 BMC 使用者名稱&#39;
+.\bmcmgr.cmd -d $Device -u $User --auth session redfish root
+.\bmcmgr.cmd -d $Device -u $User --auth basic redfish root
+</code></pre>
+<p>指定 <code>-u</code> 預設使用 SessionService。<code>basic</code> 需明確指定。唯讀請求在 Session 過期時最多重新登入一次。登出失敗時遠端工作階段可能仍有效。支援的單次唯讀命令可用 <code>--password-stdin</code> 從非互動管線接收單行密碼。請使用可信任的秘密管理工具提供輸入，避免把密碼字串放進命令歷程。</p>
+<h3>通用寫入命令</h3>
+<p>以下語法接在 <code>.\bmcmgr.cmd -d $Device -u $User</code> 後。只使用已授權資源的實際 URI 和符合該資源規格的 JSON。手動啟動的模擬器不提供通用寫入帳密。</p>
+<table>
+<thead>
+<tr>
+<th>語法</th>
+<th>行為</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>redfish post URI --data FILE --dry-run</code></td>
+<td>建立資源或呼叫服務宣告的動作</td>
+</tr>
+<tr>
+<td><code>redfish patch URI --data FILE --dry-run</code></td>
+<td>部分更新，取得 ETag 並使用 If-Match</td>
+</tr>
+<tr>
+<td><code>redfish put URI --data FILE --dry-run</code></td>
+<td>替換資源，另需 Allow 明列 PUT</td>
+</tr>
+<tr>
+<td><code>redfish delete URI --dry-run</code></td>
+<td>刪除資源，先讀 ETag，不接受資料檔</td>
+</tr>
+</tbody></table>
+<p><code>--data</code> 讀取單一 JSON 物件，上限 1 MiB。URI 與檔案不可含秘密。預覽可能建立登入工作階段及讀取 ETag。實際寫入需互動終端，核對方法、主機、路徑和資料大小後依提示輸入主機。HTTP 412 表示資源版本已改變，重新讀取後再評估。HTTP 202 最多依 Location 輪詢 10 次。詳見 <a href="REDFISH.md">Redfish 說明</a>。</p>
+</div></section><section id="vault"><header>CREDENTIALS <span>BMC MANAGER CLI　 /　 13</span></header><div class="body"><h2><b>13</b>登入資料與可攜式 Vault</h2><p><code>credential</code> 管理登入帳密，<code>--ca-file</code> 驗證伺服器身分。兩者用途不同。Windows 一般模式使用 DPAPI，可攜模式使用 Vault。切換模式前先確認要操作哪套資料。</p>
+<h3>Windows 本機登入項目</h3>
+<pre><code class="language-powershell">.\bmcmgr.cmd credential provider list
+.\bmcmgr.cmd credential status
+.\bmcmgr.cmd credential list
+.\bmcmgr.cmd credential add labuser --dry-run
+</code></pre>
+<p><code>provider list</code> 顯示後端。<code>status</code> 檢查環境，<code>list</code> 列出 ID 和數量。ID 長 1–64 字元，以小寫英文字母或數字開頭，其餘可加底線和連字號，勿用秘密當 ID。新增時移除 <code>--dry-run</code>，依提示重輸 ID、輸入單行帳號與密碼。建立後再選用下列操作。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd credential test labuser
+.\bmcmgr.cmd credential edit labuser --dry-run
+.\bmcmgr.cmd credential delete labuser --dry-run
+</code></pre>
+<p><code>test</code> 驗證可在本機讀取，不會連線到 BMC。<code>edit</code> 修改登入項目，<code>delete</code> 刪除項目。受設備引用時先查看同模式的 <code>device list</code>，確認後用 <code>device edit ALIAS --clear-credential</code> 解除關聯。查詢 BMC 仍須依第 12 節使用 <code>-u</code>。</p>
+</div></section><section id="vault-2"><header>CREDENTIALS <span>BMC MANAGER CLI　 /　 13</span></header><div class="body"><h2><b>13</b>可攜式 Vault</h2><h3>準備 Vault</h3>
+<p>測試包已含 helper。原始碼目錄先檢查 <code>Test-Path .\helpers\bmcmgr-vault.exe</code>。缺少時，若需要 Vault，可在已安裝符合 <code>helpers\vault\go.mod</code> 要求的 Go（本版 1.25.0）並可取得模組依賴的環境建置。</p>
+<pre><code class="language-powershell">Push-Location .\helpers\vault
+try { go build -o ..\bmcmgr-vault.exe . } finally { Pop-Location }
+</code></pre>
+<p>預設儲存於 <code>.\.bmcmgr-vault</code>。可用 <code>BMCMGR_VAULT_DIR</code> 指定可信任的絕對目錄，請使用具私人 ACL 且支援硬連結的 NTFS 位置。<code>vault</code> 直接操作可攜式儲存區，讀寫其中帳密時要加 <code>--portable credential</code>。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd vault status
+.\bmcmgr.cmd vault init --dry-run
+</code></pre>
+<p><code>missing</code> 表示無主檔，確認要建立時執行 <code>.\bmcmgr.cmd vault init</code>，按提示確認並輸入兩次主密碼。<code>locked</code> 表示已有主檔，無須重建。請妥善保存主密碼。每次存取依提示解鎖，沒有跨程序解鎖或改密碼命令。</p>
+<pre><code class="language-powershell">.\bmcmgr.cmd --portable credential list
+.\bmcmgr.cmd --portable credential add labuser --dry-run
+.\bmcmgr.cmd vault backup first --dry-run
+</code></pre>
+<p><code>--portable credential</code> 沿用本節的 <code>provider list</code>、<code>status</code>、<code>list</code>、<code>add</code>、<code>test</code>、<code>edit</code>、<code>delete</code> 語法。可攜設備與一般設備的資料庫各自獨立。</p>
+<h3>備份與還原</h3>
+<ol>
+<li>實際備份用 <code>.\bmcmgr.cmd vault backup first</code>。確認名稱並輸入主密碼，建立 <code>backup-first.age</code>。省略名稱時使用 <code>default</code>，同名檔案不覆寫。備份名稱遵循登入 ID 的字元規則。</li>
+<li>還原前先另名備份目前的 Vault。用 <code>.\bmcmgr.cmd --portable device list</code> 檢查並處理引用。跨機移轉請先參閱 <a href="VAULT.md">Vault 復原流程</a>。</li>
+<li>執行 <code>.\bmcmgr.cmd vault restore first --dry-run</code>。按提示輸入目的端目前的主密碼及來源備份主密碼。</li>
+<li><strong>還原會整體取代主檔，不合併項目。</strong> 確認後才執行 <code>.\bmcmgr.cmd vault restore first</code>，輸入備份名稱確認。再用 <code>.\bmcmgr.cmd --portable credential list</code> 和來源端主密碼驗證。設備清單需另行備份。</li>
+</ol>
+</div></section><section id="errors"><header>TROUBLESHOOTING <span>BMC MANAGER CLI　 /　 14</span></header><div class="body"><h2><b>14</b>自動化輸出與故障排除</h2><h3>PowerShell 讀取 JSON</h3>
+<pre><code class="language-powershell">$Raw = .\bmcmgr.cmd -d $Device system info -o json
+$Code = $LASTEXITCODE
+if ($Code -ne 0) { throw &quot;system info 失敗，結束碼 $Code&quot; }
+$Report = $Raw | ConvertFrom-Json
+$Report.summary
+$Report.results[0].data.Systems | Format-Table
+</code></pre>
+<p>一般 JSON 包含 <code>command</code>、<code>results</code> 與 <code>summary</code>。保留 stderr 供診斷，不要用 <code>2&gt;&amp;1</code> 混入 JSON。<code>inventory export</code> 與 <code>log export</code> 直接輸出資料。<code>watch -o json</code> 逐行解析。執行其他外部命令前先記下 <code>$LASTEXITCODE</code>。</p>
+<h3>結束碼與處理方式</h3>
+<table>
+<thead>
+<tr>
+<th>結束碼</th>
+<th>意義</th>
+<th>建議處理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>命令成功</td>
+<td>探索仍須逐台查看 <code>status</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>設定、檔案或資料庫錯誤</td>
+<td>查路徑、權限、檔案格式、資料模式與重複記錄</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Invalid arguments</td>
+<td>檢查拼字、引號、參數、空變數及清單是否存在</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Connection failed</td>
+<td>確認模擬器仍在執行、主機與埠正確</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Authentication failed</td>
+<td>確認資源是否需登入、帳密是否正確。舊模擬器未載入新功能時請重啟</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Permission denied</td>
+<td>確認該帳號有目標資源的操作權限</td>
+</tr>
+<tr>
+<td>6</td>
+<td>功能未支援或缺少工具</td>
+<td>查 <code>diag dependencies</code>、Vault helper 及設備支援的動作</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Timeout</td>
+<td>先讀回目前狀態，再評估網路與 <code>-t</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>無法取得登入資料</td>
+<td>查 provider、ID、目錄權限、主密碼與互動終端</td>
+</tr>
+<tr>
+<td>10</td>
+<td>TLS 驗證失敗</td>
+<td>核對 <code>ca_file</code>、主機、埠、憑證有效期，依第 3 節更新</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Redfish 請求或回應異常</td>
+<td>查看資源路徑、版本衝突或探索是否沒有可儲存的設備</td>
+</tr>
+<tr>
+<td>12</td>
+<td>已取消</td>
+<td>確認輸入、終端及設備資料是否在確認時改變</td>
+</tr>
+</tbody></table>
+</div></section><section id="errors-2"><header>TROUBLESHOOTING <span>BMC MANAGER CLI　 /　 14</span></header><div class="body"><h2><b>14</b>PowerShell 常見問題</h2><h3>常見 PowerShell 問題</h3>
+<ul>
+<li><strong>找不到 bmcmgr.cmd</strong>　用 <code>Get-Location</code> 和 <code>Test-Path .\bmcmgr.cmd</code> 確認目錄。PowerShell 從目前目錄執行要保留開頭的 <code>.\</code>。</li>
+<li><strong>最後多了一個反斜線</strong>　例如 <code>--save\</code> 會被視為不同參數。命令應結束於 <code>--save</code>。請複製完整一行，不要在行尾加 <code>\</code>。</li>
+<li><strong>找不到清單</strong>　用 <code>Test-Path -LiteralPath $Manifest</code> 檢查。視窗重開後需重新設定變數，模擬器重啟後需重新取得檔案。不要輸入字面值 <code>NEW_FOLDER</code>。</li>
+<li><strong>看不到已儲存設備</strong>　核對 <code>--portable</code>、Windows 帳戶及專案位置。未加 <code>--save</code> 的探索不會儲存。</li>
+<li><strong>清單中有設備但連不上</strong>　先查 <code>device info</code>，再做 <code>device ping</code>。記錄存在不保證目前在線。若 TLS 通過但出現錯誤碼 4，請轉查登入需求。</li>
+<li><strong>需要進一步回報</strong>　附上版本、已遮蔽的命令、結束碼與錯誤文字。移除實際設備位址、使用者名稱、Token、密碼和私鑰。</li>
+</ul>
+<p>延伸閱讀：<a href="SIMULATOR.md">模擬器操作</a> · <a href="CLI.md">CLI 參考</a> · <a href="TESTING.md">測試記錄</a> · <a href="ROADMAP.md">開發規劃</a></p>
+<aside class="flow"><small>連線異常排查順序</small><div><span>設備記錄<i>device info</i></span> → <span>連線<i>device ping</i></span> → <span>憑證<i>diag tls</i></span> → <span>服務<i>redfish root</i></span></div></aside></div></section></main><script>(()=>{
+const pages=[...document.querySelectorAll('section')]
+pages.slice(1).forEach((p,i)=>p.insertAdjacentHTML('beforeend','<footer><a href="#toc">↑　目錄　 /　 0.7.0-dev.3</a><span>'+String(i+2).padStart(2,'0')+'　 /　 '+pages.length+'</span></footer>'))
+document.querySelectorAll('#toc a:not(footer a)').forEach(a=>a.insertAdjacentHTML('beforeend','<span>'+String(pages.indexOf(document.querySelector(a.hash))+1).padStart(2,'0')+'</span>'))
+document.querySelectorAll('pre').forEach(p=>{let b=document.createElement('button');b.textContent='複製';b.onclick=async()=>{try{await navigator.clipboard.writeText(p.querySelector('code').innerText.trimEnd());b.textContent='已複製'}catch{let r=document.createRange();r.selectNodeContents(p.querySelector('code'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='按 Ctrl+C'}setTimeout(()=>b.textContent='複製',1800)};p.append(b)})
+let results=[],idx=0
+q.oninput=()=>{let t=q.value.trim().toLowerCase();results=[];idx=0;document.querySelectorAll('nav a').forEach(a=>{let p=document.querySelector(a.hash),match=!t||[p,document.getElementById(p.id+'-2')].some(x=>x&&x.textContent.toLowerCase().includes(t));a.style.display=match?'block':'none';if(match&&t)results.push(a)});hit.textContent=t?results.length+' 個章節符合　Enter 跳轉':''}
+q.onkeydown=e=>{if(e.key==='Enter'&&results.length)results[idx++%results.length].click()}
+const observer=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id.replace('-2','')))}),{rootMargin:'-10% 0px -65%'});pages.forEach(x=>observer.observe(x))
+})()</script></html>

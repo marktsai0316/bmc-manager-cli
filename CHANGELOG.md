@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased] — Phase 7.2（0.7.0-dev.2）
+## [Unreleased] — Phase 7.3（0.7.0-dev.3）
+
+- 新增 [Windows PowerShell 使用手冊](docs/WINDOWS.md)，涵蓋安裝、命令範例、設備憑證更新與故障排除。
+
+## Phase 7.2（0.7.0-dev.2）
 
 - 新增 BIOS 查詢、屬性登錄表、設定預覽與恢復預設值。寫入限本機模擬器。
 - 模擬設備重新開機後才套用暫存設定。停止模擬器會清除記憶體狀態。
