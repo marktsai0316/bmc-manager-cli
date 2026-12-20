@@ -1,12 +1,76 @@
 # BMC Manager CLI (bmcmgr)
 
-以 Bash 5.x 開發的 BMC 命令列管理工具，面向企業內網與本地部署，規劃支援 Redfish、IPMI 2.0、SSH、單台及批次管理。
+bmcmgr 是以 Bash 5 開發的 Redfish 命令列工具，可登錄 BMC、查詢硬體清冊、監控感測器、讀取事件記錄及控制電源。
 
-**Phase 6 開發版 0.6.0-dev.1** 支援電源操作、健康查詢、事件、診斷與定時監控。僅在本機模擬器驗證，尚未正式發布。請先閱讀 [PowerShell 模擬器教學](docs/SIMULATOR.md) 和 [命令說明](docs/CLI.md)。電源變更與日誌清除會送出寫入請求，請先使用 `--dry-run` 並確認目標。
+**Phase 6 · `0.6.0-dev.1` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
 
-Windows 本機測試 ZIP 請完整解壓，在解壓目錄使用 `.\bmcmgr.cmd --version`。啟動模擬器可用 `.\runtime\python\python.exe simulator\redfish.py --port 8443 --fault cpu`。依賴與限制見 [打包說明](docs/PACKAGING.md)。
+[模擬器完整教學](docs/SIMULATOR.md) · [命令參考](docs/CLI.md) · [Windows 打包說明](docs/PACKAGING.md) · [變更紀錄](CHANGELOG.md)
 
-## 從原始碼執行
+## Windows 快速入門
+
+以下流程會在本機資料庫登錄一台模擬設備，並查詢健康與電源狀態。請用兩個 PowerShell 視窗開啟同一個專案或解壓目錄。
+
+### 1. 視窗 A 啟動模擬器
+
+**從原始碼執行**需安裝 Git for Windows、Python 3 和 jq。Git for Windows 提供 Bash、curl 和 OpenSSL。若 jq 不在 PATH，可將 [jq Windows x64](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) 放到 `helpers\windows\jq.exe`。
+
+```powershell
+git clone https://github.com/marktsai0316/bmc-manager-cli.git
+cd bmc-manager-cli
+.\bmcmgr.cmd diag dependencies
+python simulator/redfish.py --port 8443
+```
+
+**已有 Windows 測試 ZIP** 時，請完整解壓，在解壓目錄改用內附的 Python 啟動。
+
+```powershell
+.\runtime\python\python.exe simulator\redfish.py --port 8443
+```
+
+保持視窗 A 開啟。找到 `discover --simulator` 那一行，複製引號內的 `instances.json` 完整路徑。
+
+### 2. 視窗 B 探索並儲存設備
+
+在專案或解壓目錄執行下列命令。看到提示時貼上路徑，不含引號。
+
+```powershell
+.\bmcmgr.cmd --version
+$Manifest = Read-Host '輸入 instances.json 路徑'
+$Saved = .\bmcmgr.cmd discover --simulator "$Manifest" --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw '探索失敗，請檢查視窗 A 的清單路徑' }
+$Device = $Saved.results[0].data.candidates[0].alias
+if (-not $Device) { throw '未取得設備別名，請確認模擬器仍在執行' }
+.\bmcmgr.cmd device list
+.\bmcmgr.cmd device info $Device
+```
+
+確認主機為 `127.0.0.1`、連接埠為 `8443`。`$Device` 取自這次探索的結果，不必猜測設備別名。
+
+### 3. 在視窗 B 查詢與監控
+
+```powershell
+.\bmcmgr.cmd -d $Device diag
+.\bmcmgr.cmd -d $Device system info
+.\bmcmgr.cmd -d $Device health
+.\bmcmgr.cmd -d $Device power status
+.\bmcmgr.cmd -d $Device sensor watch --interval 2 --count 3
+.\bmcmgr.cmd -d $Device log critical
+```
+
+感測器查詢執行三次，每次間隔兩秒。若要測試異常事件，請參閱[故障模擬教學](docs/SIMULATOR.md)。電源變更與清除日誌會寫入目標設備，請先核對目標並用 `--dry-run` 預覽。
+
+### 4. 停止與重新啟動
+
+回到視窗 A，輸入 `q` 再按 Enter，或按 Ctrl+C。看到 `Simulator stopped.` 即表示已停止。重新啟動會產生新的測試憑證，請用新清單重做步驟 2，更新已登錄的 CA 路徑。
+
+| 常見問題 | 處理方式 |
+| --- | --- |
+| `device list` 沒有新設備 | 探索預設只顯示結果。加上 `--save`，並確認兩個命令使用相同的 `--portable` 設定。 |
+| `Invalid arguments` | 請用 `--save`，移除尾端多餘的反斜線。 |
+| 重新啟動後出現 CA 更新提示 | 手動登錄的設備需核對端點和新 CA 路徑，確認相符後輸入 `yes`。 |
+
+## 命令列與設定
+
 Windows 已安裝 Git for Windows 時，可在專案根目錄用 PowerShell 或 CMD 執行以下命令。
 
 ```powershell
@@ -41,15 +105,11 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 
 需要 Python 3（含標準函式庫 sqlite3）及 jq。無須另裝 sqlite3 命令列工具。在 PowerShell 執行 `.\bmcmgr.cmd device list` 查看已登錄設備，或用 `python tests/devices.py` 執行隔離測試。詳見 [多台模擬器操作教學](docs/SIMULATOR.md) 與 [資料庫說明](docs/DATABASE.md)。
 
-## 本機 Redfish 範例
+## Linux 本機 Redfish 測試
 
-需要 Bash 5、支援 `%{header_json}` 的 curl 以及 jq。Windows 可把已驗證的 [jq Windows x64](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) 放在 `helpers/windows/jq.exe`，本機執行檔不納入 Git。
+需要 Bash 5、支援 `%{header_json}` 的 curl、jq、Python 3 和 OpenSSL。執行 `python3 simulator/redfish.py` 後，在另一個終端輸入 `bash bin/bmcmgr `，再貼上模擬器印出的整行 `-H 127.0.0.1` 參數。將末尾的 `redfish root` 換成 `diag redfish` 可檢查服務版本。
 
-1. 在專案根目錄執行 `python simulator/redfish.py`（Linux 使用 `python3`）。模擬器需要 Python 3 和 OpenSSL，Windows 預設使用 Git for Windows 的 OpenSSL。
-2. 保持該視窗開啟。在另一個 PowerShell 視窗輸入 `.\bmcmgr.cmd `，接著貼上模擬器印出的完整參數。Linux 則使用 `bash bin/bmcmgr ` 加上同一組參數。
-3. 將最後的 `redfish root` 換成 `diag redfish` 可檢查服務版本。完成後在第一個視窗按 Ctrl+C。每次啟動會產生新的連接埠和臨時測試憑證。
-
-若要自動驗證認證及錯誤流程，可執行 `python tests/redfish.py`。這些測試只連線至 127.0.0.1。參閱 [Redfish 命令與限制](docs/REDFISH.md)。
+若要自動驗證認證及錯誤流程，可執行 `python3 tests/redfish.py`。這些測試只連線至 127.0.0.1。參閱 [Redfish 命令與限制](docs/REDFISH.md)。
 
 ## 本機憑證管理
 
@@ -66,7 +126,7 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 
 - Windows 須允許執行本機 Windows PowerShell 5.1 腳本。使用 DPAPI CurrentUser，密文位於目前使用者的 LocalApplicationData 下的 `bmcmgr-credentials`。開發版預期 Windows 安裝在 C:\Windows。
 - Linux 使用 `bash bin/bmcmgr credential status`。需要系統 Python 3.9+、SecretStorage 3.x（Ubuntu 套件 `python3-secretstorage`）、桌面 D-Bus 與已解鎖的預設 Secret Service collection。缺少服務或鎖定時回傳 9。僅使用測試快取不會啟用系統用戶端。
-- 本版不支援非互動修改、設備關聯或並行修改。建議先用測試帳密評估。詳見 [CLI](docs/CLI.md)。
+- 設備可關聯憑證 ID。已被引用的憑證須先解除關聯才能修改或刪除。請避免並行修改。建議先用測試帳密評估。詳見 [CLI](docs/CLI.md)。
 
 ## Portable Vault
 
@@ -84,20 +144,6 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 首次初始化依提示輸入 `default`，再輸入兩次主密碼。請使用獨立、足夠長的主密碼並妥善保存，遺失後無法重設。每次操作都要重新解鎖。一般 `credential` 命令仍使用作業系統後端，兩種儲存區不會自動同步。
 
 **還原會取代整個 Vault**，並沿用備份的主密碼。請先備份目前版本。預設位置為專案根目錄下的 `.bmcmgr-vault`，備份與原檔在同一目錄，另存一份到獨立媒體才能防止磁碟損壞。跨平台搬移與權限需求見 [Vault 使用說明](docs/VAULT.md)。
-
-## 查詢已登錄的模擬設備
-
-在 [模擬器教學](docs/SIMULATOR.md) 完成探索並使用 `--save` 後，將下方別名改為本機設備清單中的實際名稱。
-
-```powershell
-.\bmcmgr.cmd device list
-$Device = 'demo01'
-.\bmcmgr.cmd -d $Device diag
-.\bmcmgr.cmd -d $Device system info
-.\bmcmgr.cmd -d $Device health
-.\bmcmgr.cmd -d $Device sensor watch --interval 2 --count 3
-.\bmcmgr.cmd -d $Device log critical
-```
 
 ## 使用限制與後續規劃
 
