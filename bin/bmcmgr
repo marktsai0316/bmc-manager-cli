@@ -30,6 +30,10 @@ source "$root/lib/output/render.sh" || exit 1
 source "$root/lib/security/vault.sh" || exit 1
 # shellcheck source=lib/security/credential.sh
 source "$root/lib/security/credential.sh" || exit 1
+# shellcheck source=lib/database/devices.sh
+source "$root/lib/database/devices.sh" || exit 1
+# shellcheck source=lib/discovery/simulator.sh
+source "$root/lib/discovery/simulator.sh" || exit 1
 # shellcheck source=lib/core/cli.sh
 source "$root/lib/core/cli.sh" || exit 1
 bmcmgr_cli_main "$@"

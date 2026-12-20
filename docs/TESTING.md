@@ -1,5 +1,11 @@
 # 測試與驗收規範
 
+### 0.4.0-dev.1 本機驗證（T02、T03 部分項目）
+
+- Windows 的 `python tests/devices.py` 與 WSL Ubuntu 的 `python3 tests/devices.py` 通過。測試使用兩台 127.0.0.1 HTTPS 模擬器與臨時 SQLite 資料庫，涵蓋去重、越界拒絕、設備操作、別名存取、JSON/CSV、整批回滾、憑證關聯保護、排他鎖、未知版本、損壞檔案及 Linux 權限拒絕。
+- Windows 啟動檔測試通過。WSL 的 `bash tests/check.sh`（12 項 Bats、ShellCheck、shfmt）、`python3 tests/vault.py` 和 `python3 tests/redfish.py` 皆通過。
+- 未驗證 Windows 跨帳號 ACL、斷電復原、8/64 worker、遠端 CI 或真實 BMC。探索僅使用模擬器清單，沒有 SSDP 或實際網段測試。
+
 ### 0.3.0-dev.1 本機驗證（T05、T17）
 
 Windows 與 WSL Ubuntu 的 [Redfish 模擬器測試](SIMULATOR.md) 通過，涵蓋 TLS、Basic、Session、分頁、逾時、跨來源拒絕與敏感值遮蔽。Linux 另驗證 Ctrl+C 登出、寫入確認、ETag、412 不重送及 202 輪詢。12 項 Bats、ShellCheck、shfmt 及 Windows 啟動檔測試通過。未測 Windows 互動寫入、實機及遠端 CI。

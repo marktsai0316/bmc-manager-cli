@@ -8,6 +8,36 @@ bmcmgr_cli_parse() {
 			continue
 		fi
 		case $1 in
+		--yes)
+			[[ ! $confirmed ]] || return 2
+			confirmed=1
+			;;
+		--clear-credential)
+			[[ ! $clear_ref ]] || return 2
+			clear_ref=1
+			;;
+		-d | --device | -c | --credential | --alias | --simulator)
+			[[ $2 && $2 != -* ]] || return 2
+			case $1 in
+			-d | --device)
+				[[ ! $device ]] || return 2
+				device=$2
+				;;
+			-c | --credential)
+				[[ ! $ref ]] || return 2
+				ref=$2
+				;;
+			--alias)
+				[[ ! $new_alias ]] || return 2
+				new_alias=$2
+				;;
+			--simulator)
+				[[ ! $manifest_file ]] || return 2
+				manifest_file=$2
+				;;
+			esac
+			shift
+			;;
 		-H | --host | -u | --user | --port | --ca-file | --auth | --data)
 			[[ $2 && $2 != -* ]] || return 2
 			case $1 in
@@ -88,8 +118,14 @@ bmcmgr_cli_parse() {
 
 bmcmgr_cli_route() {
 	local usage
-	[[ ! $preview || (($1 == credential || $1 == vault || $1 == redfish) && ! $action) ]] || return 2
-	if [[ $host$port$ca$username$auth$data_file$stdin_password ]]; then
+	local dev_opts=$ref$new_alias$clear_ref$confirmed
+	[[ ! $dev_opts || $1 == device ]] || return 2
+	[[ ! $manifest_file || $1 == discover ]] || return 2
+	[[ ! $device || $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
+	[[ ! $preview || (($1 == device || $1 == credential || $1 == vault || $1 == redfish) && ! $action) ]] || return 2
+	if [[ $1 == device ]]; then
+		[[ ! $username$auth$data_file$stdin_password ]] || return 2
+	elif [[ $host$port$ca$username$auth$data_file$stdin_password ]]; then
 		[[ $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
 	fi
 	if [[ $action == version ]]; then
@@ -101,7 +137,9 @@ bmcmgr_cli_route() {
 	if [[ $action == help ]]; then
 		(($# <= 2)) || return 2
 		case "$1:$2" in
-		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help|vault --help|redfish --help}' ;;
+		device:*) usage='bmcmgr device {list|add ALIAS -H HOST|info ALIAS|edit ALIAS|remove ALIAS|ping ALIAS|import FILE|export [FILE]} [--dry-run|--yes]' ;;
+		discover:) usage='bmcmgr discover --simulator FILE' ;;
+		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help|vault --help|redfish --help|device --help|discover --help}' ;;
 		redfish:* | diag:redfish) usage='bmcmgr -H HOST [--port N] [--ca-file FILE] [-u USER --auth session|basic] redfish {root|get URI|post URI|patch URI|put URI|delete URI} [--data FILE] [--dry-run]' ;;
 		vault: | vault:init | vault:status | vault:backup | vault:restore)
 			usage='bmcmgr vault {init|status|backup [NAME]|restore [NAME]} [--dry-run for changes]'
@@ -119,7 +157,16 @@ bmcmgr_cli_route() {
 		rows=(usage "$usage")
 		return 0
 	fi
+	if [[ $device ]]; then bmcmgr_device_resolve "$device" || return $?; fi
 	case $1 in
+	device)
+		shift
+		bmcmgr_device_route "$@"
+		;;
+	discover)
+		[[ $# == 1 && $manifest_file ]] || return 2
+		bmcmgr_discovery_local "$manifest_file"
+		;;
 	redfish) bmcmgr_rf_route "$@" ;;
 	vault)
 		shift
@@ -154,12 +201,13 @@ bmcmgr_cli_route() {
 		bmcmgr_config_load || return $?
 		bmcmgr_config_show "$3"
 		;;
-	health | system | power | device | sensor | discovery | bmc | inventory | firmware | network | bios | boot | storage | user | batch | shell | run | group | rack) return 6 ;;
+	health | system | power | sensor | discovery | bmc | inventory | firmware | network | bios | boot | storage | user | batch | shell | run | group | rack) return 6 ;;
 	*) return 2 ;;
 	esac
 }
 
 bmcmgr_cli_main() {
+	local device='' ref='' clear_ref='' confirmed='' new_alias='' manifest_file=''
 	local host='' port='' username='' ca='' auth='' data_file='' stdin_password='' rf_data=''
 	local preview=''
 	local mode=local action='' output='' timeout='' retry='' command_id=unknown config_file='' code=0 message=''
@@ -177,7 +225,7 @@ bmcmgr_cli_main() {
 	6) message='Unsupported feature or missing dependency. Check jq or the Vault helper.' ;;
 	9) message='Credential unavailable. Check provider, ID, permissions and interactive terminal.' ;;
 	12) message='Cancelled' ;;
-	*) message='Cannot read version or invalid configuration' ;;
+	*) message='Cannot access configuration, file or device database' ;;
 	esac
 	bmcmgr_output_render "$code" "$message"
 }

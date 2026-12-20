@@ -1,5 +1,11 @@
 # Changelog
 
+- 修正 Windows 模擬器無限等待導致 Ctrl+C 無法結束的問題，新增 q 加 Enter 停止方式及獨立主控台回歸測試。
+
+## [Unreleased] — Phase 4（0.4.0-dev.1）
+
+- 新增 SQLite 設備管理、憑證參照、JSON/CSV 匯入匯出、Redfish 別名及多台本機模擬器探索。
+
 ## [Unreleased] — Phase 3（0.3.0-dev.1）
 
 - 新增 Redfish HTTPS 用戶端、Session 與 Basic 認證、分頁、ETag、寫入確認及本機 HTTPS 模擬器。

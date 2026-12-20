@@ -1,6 +1,12 @@
 # CLI 命令契約 v1.0（設計）
 
-## 0.3.0-dev.1 Redfish
+## 0.4.0-dev.1 設備管理
+
+支援 `device list`、`device info ALIAS`、`device add ALIAS -H HOST [--port PORT]`、`device edit ALIAS [--alias NEW] [-H HOST] [--port PORT]`、`device remove ALIAS`。新增與修改可指定 `-c ID` 驗證並關聯現有憑證。使用 `device edit ALIAS --clear-credential` 解除關聯。變更需互動確認或明確指定 `--yes`，可先用 `--dry-run`。
+
+`device export [FILE]` 與 `device import FILE` 使用版本化 JSON 或副檔名 .csv。匯出檔不覆寫，匯入衝突整批回滾。使用 `device ping ALIAS` 檢查 Redfish HTTPS，或用 `-d ALIAS` 取代 Redfish 的主機及連接埠。憑證關聯僅作參照，不自動傳送帳密。設備清單不推測即時狀態。
+
+## 0.3.0-dev.1 Redfish（歷史版本）
 
 使用 `-H HOST` 搭配 `redfish root`、`diag redfish` 或 `redfish get|post|patch|put|delete URI`。參閱 [Redfish 命令](REDFISH.md) 和 [PowerShell 模擬器教學](SIMULATOR.md)。
 

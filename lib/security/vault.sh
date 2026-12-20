@@ -94,6 +94,9 @@ bmcmgr_vault_route() {
 	*) return 2 ;;
 	esac
 	if [[ $command_id == unknown ]]; then command_id="vault $op"; fi
+	if [[ $op == restore ]]; then
+		bmcmgr_db_run guard-all || return $?
+	fi
 	bmcmgr_vault_run || code=$?
 	case $op in
 	status | list | test) ;;

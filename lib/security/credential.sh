@@ -61,6 +61,7 @@ bmcmgr_credential_route() {
 	*) return 2 ;;
 	esac
 	command_id="credential $op"
+	if [[ $op == edit || $op == delete ]]; then bmcmgr_db_run guard "$id" || return $?; fi
 	if [[ $mode == portable ]]; then
 		bmcmgr_vault_route "$@"
 		return
@@ -68,7 +69,6 @@ bmcmgr_credential_route() {
 	rows=(provider "$provider")
 	case $op in
 	add | edit | delete)
-		# 目前尚無裝置資料庫。接入 DB 前須加入關聯檢查。
 		if ! bmcmgr_credential_backend "check-$op" "$id" </dev/null; then
 			code=9
 		elif [[ $preview ]]; then

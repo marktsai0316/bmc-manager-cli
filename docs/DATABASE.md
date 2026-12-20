@@ -1,6 +1,8 @@
 # Device Database 設計（SQLite）
 
-版本：schema v1 草案，Phase 4 建立 migration。僅 metadata；密碼、Token、私鑰與 master password 禁止進 DB，包括 journal、backup、cache。
+0.4.0-dev.1 使用 Python sqlite3 與 [001.sql](../database/migrations/001.sql) 初始化 devices、credentials、audit_logs、schema_version。其餘下列表格仍屬規劃。資料庫檔名為 devices.sqlite3，僅存資產資料和憑證 ID。檢查版本及遷移校驗值，遇未知版本停止。僅支援空庫初始化，尚無跨版本升級。Linux 要求目錄和資料庫限本人存取，Windows 使用使用者資料夾繼承的 ACL。Portable 模式另用專案下 data 目錄。
+
+別名限 1–64 字元，英數開頭，可含底線和連字號，統一小寫。預設 Redfish 443。匯入最多 4 MiB、10000 筆，憑證 ID 須已在本庫登錄。仍被引用的憑證不能透過 CLI 修改或刪除，還原 Portable Vault 前需先解除其設備關聯。
 
 ## 1. 儲存位置
 | 類型 | Windows | Linux |

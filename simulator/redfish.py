@@ -163,11 +163,12 @@ commonName=supplied
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(Path(folder, "test.pem"), Path(folder, "test.key"))
         with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-            server.socket = ctx.wrap_socket(server.socket, server_side=True)
+            # 延後至工作執行緒才交握，避免閒置連線阻塞 shutdown。
+            server.socket = ctx.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
             server.token, server.password = None, secrets.token_hex(20) + '"\\! $'
             server.location, server.requests = SESSIONS+"/42", []
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            crl_thread = threading.Thread(target=crls.serve_forever, daemon=True)
+            thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+            crl_thread = threading.Thread(target=crls.serve_forever, args=(0.05,), daemon=True)
             crl_thread.start()
             thread.start()
             try:
@@ -179,10 +180,42 @@ commonName=supplied
                 thread.join()
 
 
-if __name__ == "__main__":
-    with fixture() as (server, ca):
-        print(f'-H 127.0.0.1 --port {server.server_port} --ca-file "{ca}" redfish root', flush=True)
+def wait_for_stop():
+    import sys
+    stop = threading.Event()
+
+    def read_command():
         try:
-            threading.Event().wait()
-        except KeyboardInterrupt:
+            for line in sys.stdin:
+                if line.strip().lower() in ("q", "quit", "exit"):
+                    stop.set()
+                    return
+        except (OSError, ValueError):
+            return
+
+    print("Press Ctrl+C or type q and press Enter to stop.", file=sys.stderr, flush=True)
+    threading.Thread(target=read_command, daemon=True).start()
+    try:
+        # Windows Python 3.12 無限等待時可能無法處理 Ctrl+C。
+        while not stop.wait(0.1):
             pass
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--count", type=int, choices=range(1, 33), default=1)
+    options = parser.parse_args()
+    with contextlib.ExitStack() as stack:
+        instances = [stack.enter_context(fixture()) for _ in range(options.count)]
+        if options.count > 1:
+            manifest = instances[0][1].parent / "instances.json"
+            manifest.write_text(json.dumps([dict(host="127.0.0.1", port=s.server_port, ca=str(c))
+                                            for s, c in instances]))
+            print(f'discover --simulator "{manifest}"', flush=True)
+        for server, ca in instances:
+            print(f'-H 127.0.0.1 --port {server.server_port} --ca-file "{ca}" redfish root', flush=True)
+        wait_for_stop()
+    print("Simulator stopped.", flush=True)

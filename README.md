@@ -2,7 +2,7 @@
 
 以 Bash 5.x 開發的 BMC 命令列管理工具，面向企業內網與本地部署，規劃支援 Redfish、IPMI 2.0、SSH、單台及批次管理。
 
-**Phase 3 開發版 0.3.0-dev.1** 提供本機 CLI、系統憑證管理、Portable Vault 及 Redfish HTTPS 用戶端。尚未發布。Redfish 已具備送出寫入請求的能力，僅完成本機模擬器驗證。
+**Phase 4 開發版 0.4.0-dev.1** 新增 SQLite 設備管理、別名查詢及多台本機模擬器探索。尚未發布。Redfish 已具備送出寫入請求的能力，僅完成本機模擬器驗證。
 
 ## 從原始碼執行
 Windows 已安裝 Git for Windows 時，可在專案根目錄用 PowerShell 或 CMD 執行以下命令。
@@ -34,6 +34,10 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 ```
 
 優先順序為命令列、JSON、預設值。支援 `-o table|json`、`-t` 正整數秒與 `--retry` 非負整數，數值上限 2147483647。只有 config 命令讀取檔案。diag 僅回報工具是否存在，缺少工具仍可完成查詢。執行 `bash tests/check.sh` 需要 jq、Bats ≥ 1.5、ShellCheck、shfmt。離線模擬器只接受 `bash simulator/mock.sh GET /redfish/v1/`。
+
+## 設備管理
+
+需要 Python 3（含標準函式庫 sqlite3）及 jq。無須另裝 sqlite3 命令列工具。在 PowerShell 執行 `.\bmcmgr.cmd device list` 查看已登錄設備，或用 `python tests/devices.py` 執行隔離測試。詳見 [多台模擬器操作教學](docs/SIMULATOR.md) 與 [資料庫說明](docs/DATABASE.md)。
 
 ## 本機 Redfish 範例
 
