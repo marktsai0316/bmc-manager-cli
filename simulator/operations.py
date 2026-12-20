@@ -145,10 +145,15 @@ class Operations:
         self.bios = Bios(docs)
         self.versions[SYSTEM] = 1
         self.boot = Boot(docs)
+        if "drive" in self.faults:
+            raid = SYSTEM + "/Storage/RAID"
+            docs[raid]["Status"]["HealthRollup"] = "Critical"
+            docs[raid + "/Drives/Drive1"]["Status"] = {"Health": "Critical", "State": "Disabled"}
+            docs[raid + "/Volumes/Volume1"]["Status"] = {"Health": "Warning", "State": "Degraded"}
         self.event("OK", "Simulator started")
         for fault in sorted(self.faults):
             self.event("Critical", {"cpu":"CPU temperature high", "fan":"Fan failed",
-                                    "psu":"Power supply failed"}[fault])
+                                    "psu":"Power supply failed", "drive":"Drive1 failed, RAID5 degraded"}[fault])
         self.update()
 
     def event(self, severity, message):

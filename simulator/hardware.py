@@ -43,6 +43,31 @@ def resources(number=1):
     sensors[0]["Thresholds"] = {"UpperCritical": {"Reading": 90}}
     chassis = {"Id": "RackUnit", "Model": "Demo 2U", "SerialNumber": system["SerialNumber"],
                "Sensors": collection("Chassis/RackUnit/Sensors", sensors)}
+    # SAS 與 SATA 連到 RAID 控制器，兩台 PCIe NVMe 直接連接主機。
+    storage = sys + "/Storage"
+    raid = storage + "/RAID"
+    refs = []
+    for number, (media, protocol, size) in enumerate(
+            [("HDD", "SAS", 4000)] * 4 + [("SSD", "SATA", 960)] * 2 +
+            [("SSD", "NVMe", 1920)] * 2, 1):
+        drive_id = f"Drive{number}"
+        path = (raid if number <= 6 else storage + "/Direct") + "/Drives/" + drive_id
+        refs.append(link(path))
+        docs[base + path] = {**link(path), "Id": drive_id, "Model": f"Demo {protocol} {size}GB",
+                             "SerialNumber": f"DISK-{number:04d}", "Revision": "1.01",
+                             "MediaType": media, "Protocol": protocol, "CapacityBytes": size * 10**9,
+                             "Status": status.copy()}
+    volumes = [
+        {"Id": "Volume1", "Name": "Data", "RAIDType": "RAID5", "CapacityBytes": 12 * 10**12,
+         "Links": {"Drives": refs[:4]}, "Status": status.copy()},
+        {"Id": "Volume2", "Name": "System", "RAIDType": "RAID1", "CapacityBytes": 960 * 10**9,
+         "Links": {"Drives": refs[4:6]}, "Status": status.copy()}]
+    controller = {"Id": "Controller1", "Model": "Demo SAS RAID", "SerialNumber": "CTRL-0001",
+                  "FirmwareVersion": "2.10", "SupportedDeviceProtocols": ["SAS", "SATA"], "Status": status}
+    system["Storage"] = collection(storage, [
+        {"Id": "RAID", "Controllers": collection(raid + "/Controllers", [controller]),
+         "Drives": refs[:6], "Volumes": collection(raid + "/Volumes", volumes), "Status": status.copy()},
+        {"Id": "Direct", "Drives": refs[6:], "Status": status}])
     docs[base] = {"RedfishVersion": "1.16.0", "Systems": collection("Systems", [system]),
                   "Managers": collection("Managers", [manager]), "Chassis": collection("Chassis", [chassis]),
                   "SessionService": link("Local")}

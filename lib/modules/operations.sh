@@ -63,6 +63,10 @@ bmcmgr_ops_read() {
 
 bmcmgr_ops_route() {
 	local hw_module=$1 hw_action=$2 change='' rc=0 n=0 watching=''
+	if [[ $1 == user ]]; then
+		bmcmgr_user_route "$@"
+		return
+	fi
 	if [[ $1 == boot ]]; then
 		bmcmgr_boot_route "$@"
 		return
@@ -90,7 +94,7 @@ bmcmgr_ops_route() {
 	case "$1 $hw_action" in
 	'health ') hw_action=overall ;;
 	'diag ' | 'diag network' | 'diag tls') hw_action=check ;;
-	'power status' | 'health overall' | 'health system' | 'health bmc' | 'health power' | 'health sensor' | 'log list' | 'log export' | 'sensor list') ;;
+	'power status' | 'health overall' | 'health storage' | 'health system' | 'health bmc' | 'health power' | 'health sensor' | 'log list' | 'log export' | 'sensor list') ;;
 	'power consumption')
 		hw_module=sensor
 		hw_action=power

@@ -65,11 +65,22 @@ bmcmgr_rf_write() {
 
 bmcmgr_rf_execute() (
 	set +a
-	unset rf_password auth_header session_path headers response body login combined token basic
+	unset new_secret repeat_secret user_payload rf_password auth_header session_path headers response body login combined token basic
 	unset SSLKEYLOGFILE
 	local safe_uri='' status='' renewed='' basic=''
 	trap 'trap - INT TERM; bmcmgr_rf_logout' EXIT
 	trap 'exit 12' INT TERM
+	if [[ $hw_module == user && $hw_action != list ]]; then
+		bmcmgr_rf_get /redfish/v1/ || exit $?
+		bmcmgr_user_simulator || exit 6
+		if [[ $username ]]; then
+			bmcmgr_rf_get /redfish/v1/AccountService || exit $?
+			if ! printf '%s' "$response" | jq -e '.Oem.Bmcmgr.Managed==true' >/dev/null; then
+				printf 'bmcmgr: start the simulator with --admin-prompt.\n' >&3
+				exit 6
+			fi
+		fi
+	fi
 	if [[ $username ]]; then
 		if [[ $stdin_password ]]; then
 			[[ ! -t 0 ]] || exit 9
@@ -141,7 +152,7 @@ bmcmgr_rf_route() {
 	esac
 	command_id="$1 $2"
 	if [[ $method == GET ]]; then
-		[[ (! $preview || $hw_module == power || $hw_module == log || $hw_module == network || $hw_module == bios || $hw_module == boot) && ! $data_file ]] || return 2
+		[[ (! $preview || $hw_module == power || $hw_module == log || $hw_module == network || $hw_module == bios || $hw_module == boot || $hw_module == user) && ! $data_file ]] || return 2
 	else
 		[[ $username && ! $stdin_password ]] || return 2
 		[[ $method != DELETE || ! $data_file ]] || return 2

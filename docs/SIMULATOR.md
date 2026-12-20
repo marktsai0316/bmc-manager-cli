@@ -1,5 +1,123 @@
 # BMC 模擬器測試教學
 
+## Phase 7.5 User 帳號管理練習
+
+### 1. 視窗 A 啟動管理員模式
+
+先在舊模擬器視窗輸入 `q` 並按 Enter。以下只使用本機測試帳號，請勿輸入真實密碼。測試包將 `python` 換成 `.\runtime\python\python.exe`。
+
+```powershell
+python simulator/redfish.py --port 8443 --admin-prompt
+```
+
+輸入兩次相同的臨時管理員密碼（12–128 個可列印 ASCII 字元，不能全為空白），輸入時不回顯。這個模式只支援單台模擬器。管理員名稱為 `tester`。一般模式仍可匿名列出測試帳號和預覽，但無法實際變更帳號。
+
+### 2. 視窗 B 重新登錄並預覽
+
+在同一專案或解壓目錄貼上視窗 A 顯示的清單路徑。核對 CA 更新提示及 `device info` 的主機與埠。
+
+```powershell
+$Manifest = (Read-Host '貼上這次的 instances.json 路徑').Trim('"')
+$Saved = .\bmcmgr.cmd discover --simulator "$Manifest" --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw '探索失敗' }
+$Device = $Saved.results[0].data.candidates[0].alias
+if (-not $Device) { throw '查無設備別名' }
+.\bmcmgr.cmd device info $Device
+.\bmcmgr.cmd -d $Device user list
+.\bmcmgr.cmd -d $Device user add demo Operator --dry-run
+```
+
+初始清單只有 `tester`。預覽後仍沒有 `demo`。
+
+### 3. 新增並驗證登入
+
+```powershell
+.\bmcmgr.cmd -d $Device -u tester user add demo Operator
+```
+
+依提示輸入管理員密碼、目標帳號 `demo`、主機 `127.0.0.1`，再輸入兩次新的測試密碼。每個答案都按 Enter。用下列命令確認新帳號已啟用，第二行請輸入 `demo` 的密碼。
+
+```powershell
+.\bmcmgr.cmd -d $Device user list -o json
+.\bmcmgr.cmd -d $Device -u demo system info
+```
+
+### 4. 測試停用、角色與密碼變更
+
+逐行執行。每次變更都要重新登入並確認目標。第一行停用後，用 `-u demo system info` 登入應失敗。重新啟用後可改為唯讀並更新密碼。
+
+```powershell
+.\bmcmgr.cmd -d $Device -u tester user disable demo
+.\bmcmgr.cmd -d $Device -u demo system info
+.\bmcmgr.cmd -d $Device -u tester user enable demo
+.\bmcmgr.cmd -d $Device -u tester user role demo ReadOnly
+.\bmcmgr.cmd -d $Device -u tester user password demo
+.\bmcmgr.cmd -d $Device -u demo system info
+.\bmcmgr.cmd -d $Device user list
+```
+
+在管理員模式下，未登入仍可查詢公開模擬資料。`ReadOnly` 不能寫入，`Operator` 可以操作模擬設備，只有 `Administrator` 可以變更帳號。舊版電源、Boot、BIOS 和 Network 寫入範例在此模式下也要加 `-u tester` 或其他有操作權限的帳號。
+
+### 5. 刪除測試帳號
+
+```powershell
+.\bmcmgr.cmd -d $Device -u tester user delete demo --dry-run
+.\bmcmgr.cmd -d $Device -u tester user delete demo
+.\bmcmgr.cmd -d $Device user list
+```
+
+確認清單只剩 `tester`。執行 `user disable tester --dry-run` 應因保護最後一名管理員而回傳 5。停止 Python 程序後，所有模擬帳號、密碼驗證資料與工作階段都會消失。
+
+## Phase 7.4 Storage 故障驗證
+
+### 1. 視窗 A 啟動硬碟故障情境
+
+若已有模擬器占用 8443，先在該視窗輸入 `q` 並按 Enter。從原始碼執行下列命令。使用 Windows 測試 ZIP 時，將開頭的 `python` 換成 `.\runtime\python\python.exe`。
+
+```powershell
+python simulator/redfish.py --port 8443 --fault drive
+```
+
+### 2. 視窗 B 登錄這次的模擬設備
+
+在專案或解壓目錄執行。貼上視窗 A 顯示的 `instances.json` 路徑，不含引號。若出現更新 CA 的提示，請核對主機、連接埠與新路徑。
+
+```powershell
+$Manifest = Read-Host '輸入 instances.json 路徑'
+$Saved = .\bmcmgr.cmd discover --simulator "$Manifest" --save -o json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw '探索失敗，請確認模擬器與清單路徑' }
+$Device = $Saved.results[0].data.candidates[0].alias
+if (-not $Device) { throw '查無設備別名' }
+.\bmcmgr.cmd device info $Device
+```
+
+### 3. 核對硬碟與磁碟區
+
+```powershell
+.\bmcmgr.cmd -d $Device storage list
+.\bmcmgr.cmd -d $Device storage controller
+.\bmcmgr.cmd -d $Device storage drive
+.\bmcmgr.cmd -d $Device storage drive Drive1 -o json
+.\bmcmgr.cmd -d $Device storage volume
+.\bmcmgr.cmd -d $Device storage raid
+```
+
+| 實體硬碟 | 配置 | 故障情境預期結果 |
+| --- | --- | --- |
+| Drive1–4 | 4 × 4 TB SAS HDD，Volume1 為 RAID 5，可用 12 TB | Drive1 為 Critical，Volume1 狀態 Degraded、健康 Warning |
+| Drive5–6 | 2 × 960 GB SATA SSD，Volume2 為 RAID 1，可用 960 GB | Volume2 維持 OK |
+| Drive7–8 | 2 × 1.92 TB PCIe NVMe，直接連接 | 不屬於 RAID，維持 OK |
+
+### 4. 驗證健康與事件
+
+```powershell
+.\bmcmgr.cmd -d $Device health storage
+.\bmcmgr.cmd -d $Device health
+.\bmcmgr.cmd -d $Device log critical
+```
+
+只啟用 `--fault drive` 時，Storage 與 Overall 都應為 Critical，事件記錄有一筆 `Drive1 failed, RAID5 degraded`。若要恢復正常，請用 `q` 結束模擬器，移除 `--fault drive` 後重新啟動，再用新清單重做步驟 2–4。正常情境的兩個磁碟區與 Storage 健康值均為 OK。
+
 ## Phase 7.3 Boot 開機驗證
 
 依下方「開始前」與「視窗 B 重新註冊」取得 `$Device`。先執行 `.\bmcmgr.cmd device info $Device`，確認是本次的 `127.0.0.1` 和連接埠。以下只在新啟動的本機模擬器練習，保持視窗 A 執行。模擬器只記錄選擇的開機目標，不會進行真正的 PXE 連線或重新啟動 Windows。

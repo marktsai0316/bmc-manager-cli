@@ -146,12 +146,12 @@ bmcmgr_cli_route() {
 	local dev_opts=$ref$new_alias$clear_ref$confirmed
 	local hardware='' operations=''
 	case $1 in
-	power | health | log | network | bios | boot) operations=1 ;;
+	power | health | log | network | bios | boot | user) operations=1 ;;
 	diag) [[ $2 == dependencies || $2 == redfish ]] || operations=1 ;;
 	sensor) if [[ $2 == watch ]]; then operations=1; fi ;;
 	esac
 	[[ ! $count$interval$severity$since || $operations ]] || return 2
-	case $1 in system | bmc | sensor | inventory) hardware=1 ;; esac
+	case $1 in system | bmc | sensor | inventory | storage) hardware=1 ;; esac
 	if [[ $operations ]]; then hardware=1; fi
 	[[ ! $save || $1 == discover ]] || return 2
 	[[ ! $dev_opts || $1 == device ]] || return 2
@@ -178,7 +178,7 @@ bmcmgr_cli_route() {
 		bmc:*) usage='bmcmgr -d ALIAS bmc {info|version|status|time}' ;;
 		sensor:*) usage='bmcmgr -d ALIAS sensor {list|temperature|fan|power|voltage|current|threshold}' ;;
 		inventory:*) usage='bmcmgr -d ALIAS inventory {list|refresh|export} [-o json]' ;;
-		:) usage='bmcmgr [-d ALIAS | -H HOST] [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag|config|credential|vault|redfish|device|discover|system|bmc|inventory|sensor|power|health|log|network|bios|boot} [--help]' ;;
+		:) usage='bmcmgr [-d ALIAS | -H HOST] [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag|config|credential|vault|redfish|device|discover|system|bmc|inventory|sensor|power|health|log|network|bios|boot|storage|user} [--help]' ;;
 		redfish:* | diag:redfish) usage='bmcmgr -H HOST [--port N] [--ca-file FILE] [-u USER --auth session|basic] redfish {root|get URI|post URI|patch URI|put URI|delete URI} [--data FILE] [--dry-run]' ;;
 		vault: | vault:init | vault:status | vault:backup | vault:restore)
 			usage='bmcmgr vault {init|status|backup [NAME]|restore [NAME]} [--dry-run for changes]'
@@ -190,11 +190,13 @@ bmcmgr_cli_route() {
 		config:list) usage='bmcmgr config list' ;;
 		config:get) usage='bmcmgr config get {mode|output|timeout|retry}' ;;
 		diag: | diag:dependencies | diag:network | diag:tls) usage='bmcmgr [-d ALIAS] diag [dependencies|network|tls|redfish]' ;;
+		storage:*) usage='bmcmgr -d ALIAS storage {list|controller|drive [ID]|volume|raid}' ;;
+		user:*) usage='bmcmgr -d ALIAS [-u ADMIN] user {list|add NAME ROLE|delete NAME|enable NAME|disable NAME|password NAME|role NAME ROLE} [--dry-run]' ;;
 		boot:*) usage='bmcmgr -d ALIAS boot {status|order|options|override {pxe|hdd|usb|cd|bios} [once|continuous]|override none} [--dry-run]' ;;
 		bios:*) usage='bmcmgr -d ALIAS bios {info|attributes|registry|pending|get NAME|set NAME VALUE|reset-default} [--dry-run]' ;;
 		network:*) usage='bmcmgr -d ALIAS network {info|interface|ipv4|ipv6|mac|dns|vlan|dhcp|hostname|ntp|set {hostname NAME|dhcp on/off|vlan 1-4094/off|ntp on/off} [--dry-run]}' ;;
 		power:*) usage='bmcmgr -d ALIAS power {status|consumption|supply|watch|on|off|graceful-shutdown|restart|cycle|reset} [--dry-run]' ;;
-		health:*) usage='bmcmgr -d ALIAS health [system|bmc|sensor|power|watch] [--interval SEC] [--count N]' ;;
+		health:*) usage='bmcmgr -d ALIAS health [system|bmc|sensor|power|storage|watch] [--interval SEC] [--count N]' ;;
 		log:*) usage='bmcmgr -d ALIAS log {list|critical|export|clear|watch} [--severity OK|Warning|Critical] [--since YYYY-MM-DD]' ;;
 		*) return 2 ;;
 		esac
@@ -254,7 +256,7 @@ bmcmgr_cli_route() {
 		bmcmgr_config_load || return $?
 		bmcmgr_config_show "$3"
 		;;
-	health | system | power | sensor | discovery | bmc | inventory | firmware | storage | user | batch | shell | run | group | rack) return 6 ;;
+	health | system | power | sensor | discovery | bmc | inventory | firmware | batch | shell | run | group | rack) return 6 ;;
 	*) return 2 ;;
 	esac
 }

@@ -91,3 +91,25 @@ setup() {
 	run bash "$cli" -H example.invalid boot override pxe --dry-run
 	[ "$status" = 6 ]
 }
+
+@test "T08 Storage read-only syntax" {
+	run bash "$cli" storage --help
+	[ "$status" = 0 ]
+	[[ $output == *controller* ]]
+	run bash "$cli" storage raid delete
+	[ "$status" = 2 ]
+	run bash "$cli" storage drive ../Drive1
+	[ "$status" = 2 ]
+	run bash "$cli" storage volume --dry-run
+	[ "$status" = 2 ]
+}
+
+@test "T08 AccountService syntax and write boundary" {
+	run bash "$cli" user --help
+	[ "$status" = 0 ]
+	[[ $output == *password* ]]
+	run bash "$cli" -H 127.0.0.1 user password demo extra
+	[ "$status" = 2 ]
+	run bash "$cli" -H example.invalid user add demo Operator --dry-run
+	[ "$status" = 6 ]
+}

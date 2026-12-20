@@ -14,10 +14,20 @@
 | T08 網路查詢與設定 | `python tests/network.py` |
 | T08 BIOS 設定與重啟 | `python tests/bios.py` |
 | T08 Boot 開機狀態與重啟 | `python tests/boot.py` |
+| T08 Storage 與硬碟故障 | `python tests/storage.py` |
+| T08 AccountService 與權限 | `python tests/users.py` |
 | 模擬器結束流程 | `python tests/shutdown.py` |
 | 可攜版 | `python tests/portable.py` |
 
 下方各階段的實測結果只適用於當時的版本與環境。
+
+### 0.7.0-dev.5 User（M15、T08）
+
+`tests/users.py` 涵蓋匿名預覽、角色限制、停用後登入、密碼更新、工作階段撤銷、重複帳號、管理員保護及 ETag 衝突。WSL Ubuntu 虛擬終端另測 CLI 完整生命週期、密碼不回顯與輸出遮蔽、兩次確認、取消、斷線及逾時不重送。Windows 原生互動寫入與實機尚未驗證。
+
+### 0.7.0-dev.4 Storage（M16、T08）
+
+`tests/storage.py` 驗證正常容量、控制器集合與內嵌格式、硬碟篩選、RAID 成員、故障降級、健康狀態與事件。負向測試涵蓋未知 ID、缺少健康資訊、拒絕跨來源連結與寫入語法。模擬器記錄的匿名查詢只允許 GET。尚未驗證實體控制器或硬碟。
 
 ### 0.7.0-dev.3 Boot（M18、T08）
 

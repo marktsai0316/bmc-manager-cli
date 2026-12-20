@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # 所有連結沿用 Redfish 來源、分頁與 Session 檢查。
 bmcmgr_hw_members() {
-	local link=$1 rows_json='' item child members
+	local link=$1 members
 	bmcmgr_rf_collect "$link" || return $?
 	members=$(printf '%s' "$response" | jq -ec '.Members|select(type=="array" and length<=256)') || return 11
+	bmcmgr_hw_resolve "$members"
+}
+
+bmcmgr_hw_resolve() {
+	local members=$1 rows_json='' item child
 	while IFS= read -r item; do
 		child=$(printf '%s' "$item" | jq -r '.["@odata.id"] // empty') || return 11
 		if [[ $child ]]; then
@@ -20,6 +25,10 @@ bmcmgr_hw_read() {
 	local group section link parent parent_id child children sections='' source=$response hw_rows='' parents combined codes=''
 	local -a groups
 	case $hw_module in
+	user)
+		bmcmgr_user_read
+		return
+		;;
 	boot)
 		bmcmgr_boot_read
 		return
@@ -32,7 +41,11 @@ bmcmgr_hw_read() {
 		bmcmgr_network_read
 		return
 		;;
-	health) groups=(Systems Managers Chassis) ;;
+	storage) groups=(Systems) ;;
+	health)
+		groups=(Systems Managers Chassis)
+		if [[ $hw_action == storage ]]; then groups=(Systems); fi
+		;;
 	power | log | diag)
 		bmcmgr_ops_read
 		return
@@ -50,6 +63,12 @@ bmcmgr_hw_read() {
 		fi
 		bmcmgr_hw_members "$link" || return $?
 		parents=$hw_rows
+		if [[ $group == Systems && ($hw_module == storage || ($hw_module == health && ($hw_action == overall || $hw_action == storage))) ]]; then
+			bmcmgr_storage_read "$parents" || return $?
+			if [[ $hw_module == storage ]]; then return 0; fi
+			sections+="$response"$'\n'
+			if [[ $hw_action == storage ]]; then continue; fi
+		fi
 		sections+=$(printf '%s' "$parents" | jq -c --arg k "$group" '{($k):.}')$'\n' || return 11
 		case "$group:$hw_module:$hw_action" in
 		Systems:inventory:*) codes='Processors Memory PCIeDevices' ;;
@@ -90,9 +109,15 @@ bmcmgr_hw_read() {
 }
 
 bmcmgr_hw_route() {
-	local hw_module=$1 hw_action=$2
-	[[ $# == 2 && ! $data_file ]] || return 2
+	local hw_module=$1 hw_action=$2 drive_id=''
+	if [[ $1 == storage && $2 == drive && $# == 3 ]]; then
+		[[ $3 =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$ && ! $data_file ]] || return 2
+		drive_id=$3
+	else
+		[[ $# == 2 && ! $data_file ]] || return 2
+	fi
 	case "$1 $2" in
+	'storage list' | 'storage controller' | 'storage drive' | 'storage volume' | 'storage raid') ;;
 	'system inventory')
 		hw_module=inventory
 		hw_action=list

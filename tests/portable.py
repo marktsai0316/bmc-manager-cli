@@ -41,6 +41,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert check("-d",alias,"bios","pending")["Pending"]=={}
         assert check("-d",alias,"boot","override","pxe","--dry-run")["Mode"]=="Once"
         assert check("-d",alias,"boot","status")["Mode"]=="Disabled"
+        assert check("-d",alias,"storage","drive","Drive1")["Drives"][0]["CapacityBytes"]==4000000000000
+        assert check("-d",alias,"storage","raid")["RAID"][0]["RAIDType"]=="RAID5"
+        assert check("-d",alias,"user","list")["Accounts"][0]["UserName"]=="tester"
+        assert check("-d",alias,"user","add","demo","Operator","--dry-run")["Status"]=="preview"
         assert check("-d",alias,"health")["Overall"]=="OK"
         assert check("-d",alias,"log","list")["Events"]
         assert check("-d",alias,"power","off","--dry-run")["Status"]=="preview"

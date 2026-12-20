@@ -1,6 +1,18 @@
 # Changelog
 
-## [Unreleased] — Phase 7.3（0.7.0-dev.3）
+## [Unreleased] — Phase 7.5（0.7.0-dev.5）
+
+- 加入 User 帳號查詢、新增、刪除、啟停、角色及密碼變更。寫入限本機模擬器。
+- 新增 `--admin-prompt` 臨時測試管理員、角色權限、工作階段撤銷、目前登入者與最後一名管理員保護。
+- 補上 T08、Windows ZIP 查詢與預覽測試，以及 PowerShell 操作教學。
+
+## Phase 7.4（0.7.0-dev.4）
+
+- 新增 Storage 唯讀查詢及 `health storage`，整體健康納入儲存設備。
+- 模擬器提供 SAS、SATA、NVMe 與兩組 RAID。`--fault drive` 模擬 Drive1 故障、RAID 5 降級及事件記錄。
+- 新增 T08、Windows ZIP 驗證及 PowerShell 故障排查步驟。
+
+## Phase 7.3（0.7.0-dev.3）
 
 - 新增 [Windows PowerShell 使用手冊](docs/WINDOWS.md)，涵蓋安裝、命令範例、設備憑證更新與故障排除。
 

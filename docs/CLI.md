@@ -1,5 +1,40 @@
 # bmcmgr 命令參考
 
+## Phase 7.5 User
+
+使用 `bmcmgr -d ALIAS user list` 查詢帳號。表格或 `-o json` 只列出 `Id`、`UserName`、`RoleId`、`Enabled`。變更命令的格式為 `bmcmgr -d ALIAS -u ADMIN user 動作 目標帳號 [角色]`。
+
+| 命令 | 功能 |
+| --- | --- |
+| `user list` | 查詢 AccountService 的帳號 |
+| `user add NAME ROLE` | 新增已啟用的帳號，互動設定密碼 |
+| `user disable NAME`、`user enable NAME` | 停用或重新啟用 |
+| `user role NAME ROLE` | 指定角色 |
+| `user password NAME` | 互動變更密碼 |
+| `user delete NAME` | 刪除指定帳號 |
+
+帳號名稱區分大小寫，首字為英文字母，其餘可含英數字、底線或連字號，最多 32 字元。角色限定 `Administrator`、`Operator`、`ReadOnly`。模擬器最多 64 個帳號。新增或修改密碼需輸入兩次相同的 12–128 字元可列印 ASCII 測試密碼，不能全為空白。變更不接受命令列密碼、`--password-stdin` 或 `--data`。
+
+所有變更含預覽僅限 `127.0.0.1` 的 Redfish 1.16.0 模擬器。`--dry-run` 可匿名檢查語法、目標、角色及操作能力，不詢問新密碼、不修改帳號，也不保證登入後有操作權限。實際變更必須在 `--admin-prompt` 模式下以管理員身分登入，依序核對目標帳號和主機。不能刪除、停用或降級目前登入者，或移除最後一名啟用中的管理員。
+
+稽核摘要輸出至 stderr。參數或密碼核對失敗回傳 2，未登入或認證失敗回傳 4，權限不足回傳 5，缺少互動終端回傳 9，版本衝突回傳 11，取消回傳 12。變更使用 If-Match，結果不明時先查詢狀態，程式不自動重送。
+
+## Phase 7.4 Storage
+
+以 `bmcmgr -d ALIAS` 加上下表命令執行，預設輸出表格，可加 `-o json`。容量欄位 `CapacityBytes` 的單位是位元組。`StorageId` 用於對照所屬的 Redfish Storage 資源。
+
+| 命令 | 查詢內容 |
+| --- | --- |
+| `storage list` | 各儲存資源的控制器、硬碟、磁碟區數量與健康狀態 |
+| `storage controller` | 控制器型號、序號、韌體與支援的裝置協定 |
+| `storage drive` | 實體硬碟的媒體、協定、容量、型號、序號、韌體與健康狀態 |
+| `storage drive Drive1` | 依硬碟 ID 精確比對，找不到或不唯一時回傳 6 |
+| `storage volume` | 邏輯磁碟區的名稱、容量、RAID 等級、成員及狀態 |
+| `storage raid` | 篩選有 RAID 等級的磁碟區，列出成員與降級狀態 |
+| `health storage` | 彙整儲存資源、控制器、硬碟與磁碟區的健康狀態 |
+
+`health` 也會納入 `Storage`。缺少狀態資料時以 `Unknown` 表示，已知的 `Critical` 和 `Warning` 優先。只提供讀取功能，不支援建立、刪除或初始化 RAID。直接連接的 NVMe 以 `MediaType=SSD` 和 `Protocol=NVMe` 表示。
+
 ## Phase 7.3 Boot
 
 使用 `bmcmgr -d ALIAS boot 子命令`，可加 `-o json`。本版支援單一 System。
@@ -66,7 +101,7 @@
 
 加 `--dry-run` 檢查資源、PATCH 能力和 ETag，回傳 `Target`、`Change` 與 `Status`。實際寫入需互動確認兩次，使用 If-Match，稽核摘要輸出至 stderr。權限不足回傳 5，版本衝突回傳 11，取消回傳 12。斷線或逾時請先查詢最新狀態，程式不會自動重送 PATCH。
 
-上半部列出 0.7.0-dev.3 可用命令。各階段進度見[路線圖](ROADMAP.md)。
+上半部列出 0.7.0-dev.5 可用命令。各階段進度見[路線圖](ROADMAP.md)。
 
 ## 0.6.0-dev.1 電源、健康、日誌及診斷
 
@@ -77,7 +112,7 @@
 | power status、consumption、supply | 系統電源狀態，或 Power 類型的功耗與電源感測器讀值 |
 | power on、off、graceful-shutdown | 分別對應 On、ForceOff、GracefulShutdown。off 是強制斷電，可能遺失資料 |
 | power restart、cycle、reset | 分別對應 GracefulRestart、PowerCycle、ForceRestart |
-| health | 彙整 System、BMC、CPU、Memory、Sensor、Temperature、Fan、Power，缺少健康資料時保留 Unknown |
+| health | 彙整 System、BMC、CPU、Memory、Sensor、Temperature、Fan、Power、Storage，缺少健康資料時保留 Unknown |
 | health system、bmc、sensor、power | 指定類別的健康狀態 |
 | log list、critical、export | 查詢或匯出 JSON，支援 `--severity OK\|Warning\|Critical` 和 `--since YYYY-MM-DD`（依事件記錄的日期，含當日） |
 | log clear | 清除唯一的 Manager LogService 的全部事件。與篩選條件不能併用 |

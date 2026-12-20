@@ -3,7 +3,7 @@
 - 專案：BMC Manager CLI
 - Repository：`bmc-manager-cli`（[GitHub](https://github.com/marktsai0316/bmc-manager-cli)）
 - CLI 名稱：`bmcmgr`
-- 階段：Phase 7.3 開發版 `0.7.0-dev.3`
+- 階段：Phase 7.5 開發版 `0.7.0-dev.5`
 - 文件日期：2026-12-20
 - 文件狀態：本文保留完整需求基準。可用功能見 [CLI](docs/CLI.md)，驗收範圍見 [測試記錄](docs/TESTING.md)。尚未正式發布。
 

@@ -19,6 +19,7 @@ add |
 if $module=="health" then
   {System:((.Systems//[])|summary),BMC:((.Managers//[])|summary),
    CPU:((.Processors//[])|summary),Memory:((.Memory//[])|summary),
+   Storage:((.Storage//[])|summary),
    Sensor:((.Sensors//[])|summary),
    Temperature:((.Sensors//[])|map(select(.ReadingType=="Temperature"))|summary),
    Fan:((.Sensors//[])|map(select(.ReadingType=="Rotational"))|summary),

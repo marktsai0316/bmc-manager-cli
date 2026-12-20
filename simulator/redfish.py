@@ -8,9 +8,16 @@ from pathlib import Path
 import secrets
 import ssl
 import subprocess
+import sys
 import tempfile
 import threading
 import time
+
+if __package__:
+    from .accounts import Accounts, SERVICE, valid_password
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from accounts import Accounts, SERVICE, valid_password
 
 ROOT = "/redfish/v1/"
 SESSIONS = ROOT + "Local/Sessions"
@@ -40,11 +47,34 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except OSError:
                 pass
 
+    def account_request(self, method, path):
+        body = {}
+        if method in ("POST", "PATCH"):
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 4096:
+                    return self.send(400)
+                body = json.loads(self.rfile.read(length))
+                if not isinstance(body, dict):
+                    return self.send(400)
+            except ValueError:
+                return self.send(400)
+        with self.server.ops.lock:
+            actor = self.server.accounts.actor(self.headers)
+            if not actor and ("Authorization" in self.headers or "X-Auth-Token" in self.headers):
+                return self.send(401)
+            code, data, headers = self.server.accounts.handle(method, path, self.headers, body, actor)
+        return self.send(code, data, **headers)
+
     def handle_request(self):
         s, path, verb = self.server, self.path, self.command
         s.requests.append((verb, path))
+        if s.hardware and path.startswith((SERVICE, SESSIONS)):
+            return self.account_request(verb, path)
         if verb == "GET" and path in s.hardware:
             with s.ops.lock:
+                if ("Authorization" in self.headers or "X-Auth-Token" in self.headers) and not s.accounts.actor(self.headers):
+                    return self.send(401)
                 s.ops.update()
                 if path in s.ops.versions:
                     return self.send(200, s.hardware[path], ETag=s.ops.etag(path), Allow="GET, PATCH")
@@ -61,6 +91,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError:
                 return self.send(400)
             with s.ops.lock:
+                if s.accounts.managed or "Authorization" in self.headers or "X-Auth-Token" in self.headers:
+                    actor = s.accounts.actor(self.headers)
+                    if not actor:
+                        return self.send(401)
+                    if s.accounts.rows[actor]["RoleId"] == "ReadOnly":
+                        return self.send(403)
                 if patchable:
                     return self.send(s.ops.patch(path, body, self.headers.get("If-Match")))
                 return self.send(s.ops.post(path, body))
@@ -69,6 +105,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                    "SessionService": {"@odata.id": ROOT+"Local"}})
         if path == ROOT+"Local":
             return self.send(200, {"Sessions": {"@odata.id": SESSIONS}})
+        if s.hardware:
+            return self.send(404)
         if path == SESSIONS and verb == "POST":
             data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if data != {"UserName": "tester", "Password": s.password}:
@@ -135,7 +173,7 @@ class Revocations(http.server.BaseHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def fixture(expired=False, mismatch=False, port=0, hardware=0, faults=()):
+def fixture(expired=False, mismatch=False, port=0, hardware=0, faults=(), admin_password=None):
     with tempfile.TemporaryDirectory() as folder, http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0), Revocations) as crls:
         ca = Path(folder) / "ca.pem"
@@ -196,11 +234,13 @@ commonName=supplied
                     from hardware import resources
                     from operations import Operations, RESET, CLEAR
                 server.hardware = resources(hardware)
+                server.accounts = Accounts(server.hardware, admin_password)
+                admin_password = None
                 server.ops = Operations(server.hardware, faults)
                 server.actions = (RESET, CLEAR)
             # 延後至工作執行緒才交握，避免閒置連線阻塞 shutdown。
             server.socket = ctx.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
-            server.token, server.password = None, secrets.token_hex(20) + '"\\! $'
+            server.token, server.password = None, None if hardware else secrets.token_hex(20) + '"\\! $'
             server.location, server.requests = SESSIONS+"/42", []
             thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
             crl_thread = threading.Thread(target=crls.serve_forever, args=(0.05,), daemon=True)
@@ -240,19 +280,34 @@ def wait_for_stop():
 
 if __name__ == "__main__":
     import argparse
-    import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     parser = argparse.ArgumentParser()
     parser.add_argument("--count", type=int, choices=range(1, 33), default=1)
     parser.add_argument("--port", type=int, default=0)
-    parser.add_argument("--fault", choices=["cpu","fan","psu"], action="append", default=[])
+    parser.add_argument("--fault", choices=["cpu","fan","psu","drive"], action="append", default=[])
+    parser.add_argument("--admin-prompt", action="store_true", help="Set temporary tester password interactively")
     options = parser.parse_args()
+    admin = None
+    if options.admin_prompt:
+        import getpass
+        import warnings
+        if not sys.stdin.isatty() or options.count != 1:
+            parser.error("Use an interactive terminal and one simulator")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                admin = getpass.getpass("Temporary tester password (12-128 printable ASCII): ")
+                if not valid_password(admin) or admin != getpass.getpass("Repeat password: "):
+                    parser.error("Invalid password or mismatch")
+            except (getpass.GetPassWarning, EOFError, KeyboardInterrupt):
+                parser.error("Secure input unavailable or cancelled")
     if not 0 <= options.port <= 65536-options.count:
         parser.error("Invalid port range")
     with contextlib.ExitStack() as stack:
         try:
             instances = [stack.enter_context(fixture(port=options.port+i if options.port else 0,
-                                                     hardware=i+1, faults=options.fault)) for i in range(options.count)]
+                                                     hardware=i+1, faults=options.fault, admin_password=admin))
+                         for i in range(options.count)]
+            admin = None
         except OSError as exc:
             parser.error(str(exc))
         manifest = instances[0][1].parent / "instances.json"
