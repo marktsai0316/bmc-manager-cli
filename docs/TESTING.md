@@ -1,6 +1,10 @@
 # 測試與驗收規範
 
-目前無程式碼、未執行任何功能/安全/平台測試。所有下表均為預定測試；Phase 1 起每個 milestone 執行並留存結果。
+Phase 1 本機驗證記錄（M01、M32、D01、D02）
+
+- WSL Ubuntu 執行 `bash tests/check.sh`，Bash 語法、ShellCheck、shfmt、離線 fixture 與 T01 的 8 項 Bats 測試通過。
+- Windows Git Bash 5.3.20 已試跑 help、version、diag dependencies、config list/get 與 portable JSON 預設值。缺少 jq，未測 Windows JSON 檔案載入。
+- NOT RUN 包含 Windows Portable 封裝、原生 Linux 發行矩陣、遠端 CI 與實機。下表為完整規劃。
 
 ## 1. 測試層級
 | 層級 | 工具／方法 | 驗收 |

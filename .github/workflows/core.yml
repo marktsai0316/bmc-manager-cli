@@ -1,0 +1,11 @@
+name: CLI core
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y bats shellcheck shfmt jq
+      - run: bash tests/check.sh

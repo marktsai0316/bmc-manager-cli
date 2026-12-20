@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set +x
+set -o pipefail
+trap 'exit 12' INT
+if ((BASH_VERSINFO[0] < 5)); then
+	echo 'Bash 5+ required' >&2
+	exit 6
+fi
+root=$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd) || exit 1
+readonly root
+# shellcheck source=lib/platform/runtime.sh
+source "$root/lib/platform/runtime.sh" || exit 1
+# shellcheck source=lib/core/common.sh
+source "$root/lib/core/common.sh" || exit 1
+# shellcheck source=lib/core/logger.sh
+source "$root/lib/core/logger.sh" || exit 1
+# shellcheck source=lib/core/config.sh
+source "$root/lib/core/config.sh" || exit 1
+# shellcheck source=lib/output/render.sh
+source "$root/lib/output/render.sh" || exit 1
+# shellcheck source=lib/core/cli.sh
+source "$root/lib/core/cli.sh" || exit 1
+bmcmgr_cli_main "$@"

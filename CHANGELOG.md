@@ -1,6 +1,9 @@
 # Changelog
 
-此文件記錄設計基準而非已發布功能。版本規畫使用 Semantic Versioning；正式 Release 才填實際版本日期。
+## [Unreleased] — Phase 1（0.1.0 開發版）
+
+- 新增 Bash 入口、參數解析、本機設定查詢、依賴診斷及 table/json 輸出。
+- 新增 T01 測試、離線 Service Root fixture 與 GitHub Actions 工作流程。
 
 ## [Unreleased] — Phase 0（2026-12-20）
 ### 規劃

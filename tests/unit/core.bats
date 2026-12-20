@@ -1,0 +1,61 @@
+#!/usr/bin/env bats
+setup() {
+	bats_require_minimum_version 1.5.0
+	export XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/繁中 path"
+	mkdir -p "$XDG_CONFIG_HOME/bmcmgr"
+	file="$XDG_CONFIG_HOME/bmcmgr/config.json"
+	cli="$BATS_TEST_DIRNAME/../../bin/bmcmgr"
+}
+@test "T01 version and help" {
+	run bash "$cli" --version
+	[ "$status" = 0 ]
+	[ "$output" = 0.1.0 ]
+	run bash "$cli" config get -h
+	[ "$status" = 0 ]
+	[[ $output == *timeout* ]]
+}
+@test "T01 defaults, file and overrides" {
+	[ "$(bash "$cli" config get retry)" = 2 ]
+	echo '{"timeout":7,"retry":0}' >"$file"
+	[ "$(bash "$cli" config get timeout)" = 7 ]
+	bash "$cli" -t 8 config list -o json | jq -e '.results[0].data | .timeout=="8" and .retry=="0"'
+}
+@test "T01 invalid options" {
+	for arg in 0 -1 1.1 99999999999 '' abc; do
+		run bash "$cli" config list -t "$arg"
+		[ "$status" = 2 ]
+	done
+	run bash "$cli" -o json config list --output table
+	[ "$status" = 2 ]
+	run bash "$cli" config list -- -h
+	[ "$status" = 2 ]
+	run bash "$cli" --version extra
+	[ "$status" = 2 ]
+}
+@test "T01 unsupported operation" {
+	run bash "$cli" power on
+	[ "$status" = 6 ]
+}
+@test "T01 JSON errors and redaction" {
+	run --separate-stderr bash "$cli" -o json config get secret_test
+	[ "$status" = 2 ]
+	[[ $stderr != *secret_test* && $output != *secret_test* ]]
+	jq -e '.summary.failed==1 and .results[0].data==null' <<<"$output"
+}
+@test "T01 reject malformed settings and secrets" {
+	for input in '[]' '{"retry":-1}' '{"password":"secret_test"}' '{"timeout":null}' '{}{}' 'bad' ''; do
+		echo "$input" >"$file"
+		run bash "$cli" config list
+		[ "$status" = 1 ]
+		[[ $output != *secret_test* ]]
+	done
+}
+@test "T01 portable isolated from local" {
+	cp -r "$BATS_TEST_DIRNAME"/../../{bin,lib,VERSION} "$BATS_TEST_TMPDIR/"
+	mkdir "$BATS_TEST_TMPDIR/configs"
+	echo '{"timeout":15}' >"$BATS_TEST_TMPDIR/configs/config.json"
+	[ "$(bash "$BATS_TEST_TMPDIR/bin/bmcmgr" --portable config get timeout)" = 15 ]
+}
+@test "T01 dependency availability" {
+	bash "$cli" diag dependencies -o json | jq -e '.results[0].data.jq=="available"'
+}

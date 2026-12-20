@@ -2,7 +2,27 @@
 
 以 Bash 5.x 開發的 BMC 命令列管理工具，面向企業內網與本地部署，規劃支援 Redfish、IPMI 2.0、SSH、單台及批次管理。
 
-**狀態：Phase 0 設計文件 v1.0，尚無可執行程式。以下為未來預期命令，不是現有可執行功能。**
+**Phase 1 開發版 0.1.0** 已提供本機 CLI。尚未發布，無設備連線或寫入功能。
+
+## 從原始碼執行
+在專案根目錄使用 Bash 5+（Windows 可使用 Git Bash）。
+
+```bash
+bash bin/bmcmgr --help
+bash bin/bmcmgr --version
+bash bin/bmcmgr diag dependencies
+bash bin/bmcmgr config list -o json
+bash bin/bmcmgr config get timeout
+bash bin/bmcmgr --portable config list
+```
+
+Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/config.json`），Git Bash 讀取 `%LOCALAPPDATA%/bmcmgr/config.json`。指定 `--portable` 時只讀專案內的 `configs/config.json`。設定檔可省略，存在時需 jq。僅接受以下三個非機密欄位，範例亦為預設值。
+
+```json
+{"output":"table","timeout":30,"retry":2}
+```
+
+優先順序為命令列、JSON、預設值。支援 `-o table|json`、`-t` 正整數秒與 `--retry` 非負整數，數值上限 2147483647。只有 config 命令讀取檔案。diag 僅回報工具是否存在，缺少工具仍可完成查詢。執行 `bash tests/check.sh` 需要 jq、Bats ≥ 1.5、ShellCheck、shfmt。離線模擬器只接受 `bash simulator/mock.sh GET /redfish/v1/`。
 
 ## 規劃功能
 - BMC 探索、註冊、SQLite 資產管理、群組與 Rack。
@@ -36,4 +56,4 @@ bmcmgr -d server01 sensor list -o json
 - [測試](docs/TESTING.md)、[Simulator](docs/SIMULATOR.md)、[Packaging](docs/PACKAGING.md)、[Roadmap](docs/ROADMAP.md)
 - [貢獻規範](CONTRIBUTING.md)、[變更紀錄](CHANGELOG.md)
 
-專案授權規劃 MIT，第三方元件遵循各自授權。正式 LICENSE、Repository、CI 與 Release 尚未建立。
+專案授權規劃 MIT，第三方元件遵循各自授權。正式 LICENSE 與 Release 尚未建立。
