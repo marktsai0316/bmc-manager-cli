@@ -87,7 +87,7 @@ $Python = if (Test-Path .\runtime\python\python.exe) { '.\runtime\python\python.
 ```powershell
 $Manifest = (Read-Host '貼上視窗 A 的 instances.json 完整路徑').Trim('"')
 $file = Get-Item -LiteralPath $Manifest -ErrorAction Stop
-$Instances = @(Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json)
+$Instances = @((Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json))
 $Instances | Format-Table host,port,ca
 .\bmcmgr.cmd discover --simulator "$($file.FullName)"
 ```
