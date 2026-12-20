@@ -45,6 +45,7 @@ bmcmgr_credential_route() {
 	linux*) provider=secret-service ;;
 	*) return 6 ;;
 	esac
+	if [[ $mode == portable ]]; then provider=vault; fi
 	case $op in
 	provider)
 		[[ $# == 2 && $id == list && ! $preview ]] || return 2
@@ -60,7 +61,10 @@ bmcmgr_credential_route() {
 	*) return 2 ;;
 	esac
 	command_id="credential $op"
-	[[ $mode == local ]] || return 6
+	if [[ $mode == portable ]]; then
+		bmcmgr_vault_route "$@"
+		return
+	fi
 	rows=(provider "$provider")
 	case $op in
 	add | edit | delete)

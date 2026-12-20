@@ -2,6 +2,10 @@
 
 所有命令以下列規格規劃，實作須按 [ROADMAP](ROADMAP.md) 分期，未支援的命令明確回報，不假裝成功。
 
+## 0.2.0-dev.2 Portable Vault
+
+`vault status`、`vault init`、`vault backup [NAME]`、`vault restore [NAME]` 直接操作 [Portable Vault](VAULT.md)。指定 `--portable credential` 可存取其中的項目。未建置 helper 回傳 6，密碼錯誤、權限不足或資料無法驗證回傳 9。未提供跨程序解鎖、改密碼或無人值守操作。
+
 ## 0.2.0-dev.1 本機憑證命令
 
 `credential provider list` 表示平台對應的後端。`status` 檢查後端環境（Windows 檢查既有目錄權限，不建立儲存區），不保證可解密個別項目。`list` 只顯示 provider、ID 和數量。`test ID` 只驗證本機讀取，不輸出帳密。ID 格式為 `[a-z0-9][a-z0-9_-]{0,63}`。

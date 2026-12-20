@@ -2,7 +2,7 @@
 
 以 Bash 5.x 開發的 BMC 命令列管理工具，面向企業內網與本地部署，規劃支援 Redfish、IPMI 2.0、SSH、單台及批次管理。
 
-**Phase 2 開發版 0.2.0-dev.1** 已提供本機 CLI 及本機憑證管理。尚未發布，無設備連線或寫入功能。
+**Phase 2 開發版 0.2.0-dev.2** 已提供本機 CLI、系統憑證管理及 Portable Vault。尚未發布，無設備連線或寫入功能。
 
 ## 從原始碼執行
 Windows 已安裝 Git for Windows 時，可在專案根目錄用 PowerShell 或 CMD 執行以下命令。
@@ -50,7 +50,24 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 
 - Windows 須允許執行本機 Windows PowerShell 5.1 腳本。使用 DPAPI CurrentUser，密文位於目前使用者的 LocalApplicationData 下的 `bmcmgr-credentials`。開發版預期 Windows 安裝在 C:\Windows。
 - Linux 使用 `bash bin/bmcmgr credential status`。需要系統 Python 3.9+、SecretStorage 3.x（Ubuntu 套件 `python3-secretstorage`）、桌面 D-Bus 與已解鎖的預設 Secret Service collection。缺少服務或鎖定時回傳 9。僅使用測試快取不會啟用系統用戶端。
-- 本版不支援 Portable Vault、非互動修改、設備關聯或並行修改。建議先用測試帳密評估。詳見 [CLI](docs/CLI.md)。
+- 本版不支援非互動修改、設備關聯或並行修改。建議先用測試帳密評估。詳見 [CLI](docs/CLI.md)。
+
+## Portable Vault
+
+從 Git 取得原始碼後需先建置 Go helper（Go 1.25+）。已建置的電腦不必重複此步驟。Windows 在專案根目錄執行 `go -C helpers/vault build -trimpath -o ../bmcmgr-vault.exe .`，Linux 執行 `go -C helpers/vault build -trimpath -o ../bmcmgr-vault .`。
+
+```powershell
+.\bmcmgr.cmd vault status
+.\bmcmgr.cmd vault init
+.\bmcmgr.cmd --portable credential add demo
+.\bmcmgr.cmd --portable credential list
+.\bmcmgr.cmd vault backup first
+.\bmcmgr.cmd vault restore first --dry-run
+```
+
+首次初始化依提示輸入 `default`，再輸入兩次主密碼。請使用獨立、足夠長的主密碼並妥善保存，遺失後無法重設。每次操作都要重新解鎖。一般 `credential` 命令仍使用作業系統後端，兩種儲存區不會自動同步。
+
+**還原會取代整個 Vault**，並沿用備份的主密碼。請先備份目前版本。預設位置為專案根目錄下的 `.bmcmgr-vault`，備份與原檔在同一目錄，另存一份到獨立媒體才能防止磁碟損壞。跨平台搬移與權限需求見 [Vault 使用說明](docs/VAULT.md)。
 
 ## 規劃功能
 - BMC 探索、註冊、SQLite 資產管理、群組與 Rack。

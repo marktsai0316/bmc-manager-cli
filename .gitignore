@@ -1,1 +1,5 @@
 /configs/config.json
+/.bmcmgr-vault/
+/helpers/bmcmgr-vault
+/helpers/bmcmgr-vault.exe
+/helpers/vault-check.exe

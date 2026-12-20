@@ -1,5 +1,12 @@
 # 測試與驗收規範
 
+### 0.2.0-dev.2 本機驗證（V07）
+
+- WSL Ubuntu x64 使用 Go 1.26.8。於 helpers/vault 執行 `go mod verify`、`go vet ./...` 和 `go test -v ./...` 通過。Windows x64 交叉編譯測試程式後原生執行通過。覆蓋初始化、錯誤密碼、竄改、重複備份、還原、鎖衝突及 Linux 目錄權限與符號連結。
+- WSL 於根目錄執行 `python3 tests/vault.py --windows` 通過。需先建置兩平台 helper，使用臨時目錄、Linux 虛擬終端和 Windows 原生 helper 驗證雙向備份還原。只測 Linux 時可省略 `--windows`。
+- `bash tests/check.sh` 的 12 項 Bats、ShellCheck、shfmt、離線 fixture 通過。Windows 啟動檔、狀態查詢與初始化預覽通過。未使用真實憑證。
+- NOT RUN 包含 Windows 真人互動、跨帳戶 ACL、斷電、遠端 CI、V16 無人值守及發行封裝。
+
 ### 0.2.0-dev.1 本機驗證（T04、T17 部分項目）
 
 - Windows PowerShell 5.1 執行 `tests/dpapi.ps1`，暫存目錄同使用者加解密、修改、重複 ID、刪除、竄改及 ACL 拒絕測試通過。PowerShell 5.1、7.7 執行 `tests/windows.ps1` 通過。CMD 啟動檔另測 status 及 add 預覽，未使用正式憑證。

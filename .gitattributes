@@ -4,3 +4,6 @@ bin/bmcmgr text eol=lf
 VERSION text eol=lf
 *.jq text eol=lf
 *.cmd text eol=crlf
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased] — Phase 2（0.2.0-dev.2）
+
+- 新增 age Portable Vault、Windows 和 Linux 權限檢查、加密備份還原及互動式 portable credential 操作。
+- 加入 Go 原生測試、Linux 虛擬終端及 WSL 跨平台移轉測試。
+
 ## [Unreleased] — Phase 2（0.2.0-dev.1）
 
 - 新增本機 DPAPI、Secret Service 憑證操作、隱藏輸入、預覽、操作確認及隔離測試。Portable Vault 尚待選型。

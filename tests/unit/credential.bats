@@ -1,4 +1,14 @@
 #!/usr/bin/env bats
+@test "V07 reject paths, unexpected options and unsupported operations" {
+	run bash "$cli" vault backup ../bad
+	[ "$status" = 2 ]
+	run bash "$cli" vault status --dry-run
+	[ "$status" = 2 ]
+	run bash "$cli" vault unlock
+	[ "$status" = 6 ]
+	run bash "$cli" vault init extra
+	[ "$status" = 2 ]
+}
 setup() {
 	cli="$BATS_TEST_DIRNAME/../../bin/bmcmgr"
 	unset DBUS_SESSION_BUS_ADDRESS
@@ -13,8 +23,8 @@ setup() {
 		run bash "$cli" credential "$op" demo </dev/null
 		[ "$status" = 9 ]
 	done
-	run bash "$cli" credential --portable list
-	[ "$status" = 6 ]
+	run bash "$cli" credential --portable provider list
+	[ "$output" = 'provider         vault' ]
 	run bash "$cli" credential delete demo --dry-run
 	[ "$status" = 9 ]
 }

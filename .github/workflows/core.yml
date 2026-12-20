@@ -3,6 +3,22 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  vault:
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: helpers/vault/go.sum
+      - run: go -C helpers/vault test ./...
+      - if: runner.os == 'Linux'
+        run: |
+          go -C helpers/vault build -o ../bmcmgr-vault .
+          python3 tests/vault.py
   test:
     runs-on: ubuntu-24.04
     steps:

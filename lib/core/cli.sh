@@ -54,7 +54,7 @@ bmcmgr_cli_parse() {
 
 bmcmgr_cli_route() {
 	local usage
-	[[ ! $preview || ($1 == credential && ! $action) ]] || return 2
+	[[ ! $preview || (($1 == credential || $1 == vault) && ! $action) ]] || return 2
 	if [[ $action == version ]]; then
 		(($# == 0)) || return 2
 		command_id=version
@@ -64,7 +64,10 @@ bmcmgr_cli_route() {
 	if [[ $action == help ]]; then
 		(($# <= 2)) || return 2
 		case "$1:$2" in
-		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help}' ;;
+		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help|vault --help}' ;;
+		vault: | vault:init | vault:status | vault:backup | vault:restore)
+			usage='bmcmgr vault {init|status|backup [NAME]|restore [NAME]} [--dry-run for changes]'
+			;;
 		credential: | credential:list | credential:status | credential:provider | credential:test | credential:add | credential:edit | credential:delete)
 			usage='bmcmgr credential {provider list|status|list|test ID|add ID|edit ID|delete ID} [--dry-run for changes]'
 			;;
@@ -79,6 +82,10 @@ bmcmgr_cli_route() {
 		return 0
 	fi
 	case $1 in
+	vault)
+		shift
+		bmcmgr_vault_route "$@"
+		;;
 	credential)
 		shift
 		bmcmgr_credential_route "$@"
@@ -117,7 +124,7 @@ bmcmgr_cli_main() {
 	case $code in
 	0) ;;
 	2) message='Invalid arguments. See bmcmgr --help' ;;
-	6) message='Unsupported feature or missing dependency (JSON config requires jq)' ;;
+	6) message='Unsupported feature or missing dependency. Check jq or the Vault helper.' ;;
 	9) message='Credential unavailable. Check provider, ID, permissions and interactive terminal.' ;;
 	12) message='Cancelled' ;;
 	*) message='Cannot read version or invalid configuration' ;;
