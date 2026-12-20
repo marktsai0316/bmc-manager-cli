@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased] — Phase 3（0.3.0-dev.1）
+
+- 新增 Redfish HTTPS 用戶端、Session 與 Basic 認證、分頁、ETag、寫入確認及本機 HTTPS 模擬器。
+
 ## [Unreleased] — Phase 2（0.2.0-dev.2）
 
 - 新增 age Portable Vault、Windows 和 Linux 權限檢查、加密備份還原及互動式 portable credential 操作。

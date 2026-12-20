@@ -1,0 +1,188 @@
+"""僅限 loopback 的 HTTPS 測試服務，每次啟動重建測試 CA 與狀態。"""
+import base64
+import contextlib
+import http.server
+import json
+import os
+from pathlib import Path
+import secrets
+import ssl
+import subprocess
+import tempfile
+import threading
+import time
+
+ROOT = "/redfish/v1/"
+SESSIONS = ROOT + "Local/Sessions"
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def log_message(self, *_):
+        pass
+
+    def send(self, code, value=None, **headers):
+        payload = json.dumps(value).encode() if value is not None else b""
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(payload)))
+        for key, val in headers.items():
+            self.send_header(key.replace("_", "-"), val)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        if value is not None:
+            try:
+                self.wfile.write(payload)
+            except OSError:
+                pass
+
+    def handle_request(self):
+        s, path, verb = self.server, self.path, self.command
+        s.requests.append((verb, path))
+        if path == ROOT:
+            return self.send(200, {"RedfishVersion": "1.16.0", "Systems": {"@odata.id": ROOT+"Systems"},
+                                   "SessionService": {"@odata.id": ROOT+"Local"}})
+        if path == ROOT+"Local":
+            return self.send(200, {"Sessions": {"@odata.id": SESSIONS}})
+        if path == SESSIONS and verb == "POST":
+            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if data != {"UserName": "tester", "Password": s.password}:
+                return self.send(401)
+            s.token = secrets.token_hex(24)
+            return self.send(201, {}, Location=s.location, X_Auth_Token=s.token)
+        basic = "Basic " + base64.b64encode(("tester:"+s.password).encode()).decode()
+        if not ((s.token and self.headers.get("X-Auth-Token") == s.token)
+                or self.headers.get("Authorization") == basic):
+            return self.send(401)
+        if path == SESSIONS+"/42" and verb == "DELETE":
+            s.token = None
+            return self.send(204)
+        if path == ROOT+"Systems":
+            return self.send(200, {"Members": [{"Id": "one"}], "Members@odata.nextLink": ROOT+"Systems?page=2"})
+        if path == ROOT+"Systems?page=2":
+            return self.send(200, {"Members": [{"Id": "two"}], "Password": s.password})
+        if path == ROOT+"Echo":
+            return self.send(200, {"Echo": s.password, "Detail": s.token, "PrivateKey": s.password})
+        if path == ROOT+"Loop":
+            return self.send(200, {"Members": [], "Members@odata.nextLink": path})
+        if path == ROOT+"Cross":
+            return self.send(200, {"Members": [], "Members@odata.nextLink": "https://example.invalid/redfish/v1/"})
+        if path == ROOT+"Redirect":
+            return self.send(302, Location="https://example.invalid/")
+        if path == ROOT+"Slow":
+            time.sleep(2)
+            return self.send(200, {})
+        if path in (ROOT+"Retry", ROOT+"Expire") and s.requests.count((verb, path)) == 1:
+            return self.send(429 if path.endswith("Retry") else 401, Retry_After="0")
+        if path in (ROOT+"Retry", ROOT+"Expire", ROOT+"Task"):
+            return self.send(200, {"Status": "ok"})
+        if path == ROOT+"Denied":
+            return self.send(403)
+        if path in (ROOT+"Item", ROOT+"Conflict"):
+            if verb == "GET":
+                return self.send(200, {"Id": "one"}, ETag='"v1"', Allow="GET, PUT, PATCH, DELETE")
+            if verb == "POST":
+                self.rfile.read(int(self.headers["Content-Length"]))
+                return self.send(202, {}, Location=ROOT+"Task", Retry_After="0")
+            if self.headers.get("If-Match") != '"v1"' or path.endswith("Conflict"):
+                return self.send(412)
+            if verb != "DELETE":
+                data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if data != {"Enabled": True}:
+                    return self.send(400)
+            return self.send(204)
+        return self.send(404)
+
+    do_GET = do_POST = do_PATCH = do_PUT = do_DELETE = handle_request
+
+
+class Revocations(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        data = self.server.crl
+        self.send_response(200)
+        self.send_header("Content-Type", "application/pkix-crl")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+@contextlib.contextmanager
+def fixture(expired=False, mismatch=False):
+    with tempfile.TemporaryDirectory() as folder, http.server.ThreadingHTTPServer(
+            ("127.0.0.1", 0), Revocations) as crls:
+        ca = Path(folder) / "ca.pem"
+        tool = "openssl"
+        if os.name == "nt":
+            git = Path(os.environ["ProgramFiles"]) / "Git"
+            tool = str(next(git / sub / "bin/openssl.exe" for sub in ("ucrt64", "mingw64", "usr")
+                            if (git / sub / "bin/openssl.exe").exists()))
+
+        def cert(*args):
+            subprocess.run([tool, *args], cwd=folder, capture_output=True, check=True)
+
+        Path(folder, "test.cnf").write_text("""[req]
+distinguished_name=dn
+[dn]
+[ca]
+default_ca=local
+[local]
+database=index
+serial=serial
+new_certs_dir=.
+certificate=ca.pem
+private_key=ca.key
+default_md=sha256
+policy=names
+[names]
+commonName=supplied
+""")
+        cert("req", "-config", "test.cnf", "-new", "-x509", "-nodes", "-newkey", "rsa:2048", "-days", "1",
+             "-keyout", "ca.key", "-out", "ca.pem", "-subj", "/CN=LocalTestCA",
+             "-addext", "basicConstraints=critical,CA:TRUE")
+        cert("req", "-config", "test.cnf", "-new", "-nodes", "-newkey", "rsa:2048", "-keyout", "test.key",
+             "-out", "test.csr", "-subj", "/CN=localhost")
+        san = "DNS:wrong.invalid" if mismatch else "IP:127.0.0.1"
+        url = f"http://127.0.0.1:{crls.server_port}/{secrets.token_hex(8)}.crl"
+        Path(folder, "ext").write_text("subjectAltName="+san+"\nextendedKeyUsage=serverAuth\n"
+                                       "crlDistributionPoints=URI:"+url+"\n")
+        Path(folder, "index").touch()
+        Path(folder, "serial").write_text("01\n")
+        dates = ["-startdate", "200101000000Z", "-enddate", "210101000000Z"] if expired else ["-days", "1"]
+        cert("ca", "-batch", "-config", "test.cnf", "-notext", "-in", "test.csr",
+             *dates, "-extfile", "ext", "-out", "test.pem")
+        cert("ca", "-gencrl", "-config", "test.cnf", "-crldays", "1", "-out", "test.crl")
+        cert("crl", "-in", "test.crl", "-outform", "DER", "-out", "test.der")
+        crls.crl = Path(folder, "test.der").read_bytes()
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(Path(folder, "test.pem"), Path(folder, "test.key"))
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            server.socket = ctx.wrap_socket(server.socket, server_side=True)
+            server.token, server.password = None, secrets.token_hex(20) + '"\\! $'
+            server.location, server.requests = SESSIONS+"/42", []
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            crl_thread = threading.Thread(target=crls.serve_forever, daemon=True)
+            crl_thread.start()
+            thread.start()
+            try:
+                yield server, ca
+            finally:
+                server.shutdown()
+                crls.shutdown()
+                crl_thread.join()
+                thread.join()
+
+
+if __name__ == "__main__":
+    with fixture() as (server, ca):
+        print(f'-H 127.0.0.1 --port {server.server_port} --ca-file "{ca}" redfish root', flush=True)
+        try:
+            threading.Event().wait()
+        except KeyboardInterrupt:
+            pass

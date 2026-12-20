@@ -8,6 +8,40 @@ bmcmgr_cli_parse() {
 			continue
 		fi
 		case $1 in
+		-H | --host | -u | --user | --port | --ca-file | --auth | --data)
+			[[ $2 && $2 != -* ]] || return 2
+			case $1 in
+			-H | --host)
+				[[ ! $host ]] || return 2
+				host=$2
+				;;
+			-u | --user)
+				[[ ! $username ]] || return 2
+				username=$2
+				;;
+			--port)
+				[[ ! $port ]] || return 2
+				port=$2
+				;;
+			--ca-file)
+				[[ ! $ca ]] || return 2
+				ca=$2
+				;;
+			--auth)
+				[[ ! $auth ]] || return 2
+				auth=$2
+				;;
+			--data)
+				[[ ! $data_file ]] || return 2
+				data_file=$2
+				;;
+			esac
+			shift
+			;;
+		--password-stdin)
+			[[ ! $stdin_password ]] || return 2
+			stdin_password=1
+			;;
 		--) options=0 ;;
 		-h | --help)
 			[[ -z $action ]] || return 2
@@ -54,7 +88,10 @@ bmcmgr_cli_parse() {
 
 bmcmgr_cli_route() {
 	local usage
-	[[ ! $preview || (($1 == credential || $1 == vault) && ! $action) ]] || return 2
+	[[ ! $preview || (($1 == credential || $1 == vault || $1 == redfish) && ! $action) ]] || return 2
+	if [[ $host$port$ca$username$auth$data_file$stdin_password ]]; then
+		[[ $1 == redfish || ($1 == diag && $2 == redfish) ]] || return 2
+	fi
 	if [[ $action == version ]]; then
 		(($# == 0)) || return 2
 		command_id=version
@@ -64,7 +101,8 @@ bmcmgr_cli_route() {
 	if [[ $action == help ]]; then
 		(($# <= 2)) || return 2
 		case "$1:$2" in
-		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help|vault --help}' ;;
+		:) usage='bmcmgr [--portable] [-o table|json] [-t SECONDS] [--retry N] {--help|--version|diag dependencies|config list|config get KEY|credential --help|vault --help|redfish --help}' ;;
+		redfish:* | diag:redfish) usage='bmcmgr -H HOST [--port N] [--ca-file FILE] [-u USER --auth session|basic] redfish {root|get URI|post URI|patch URI|put URI|delete URI} [--data FILE] [--dry-run]' ;;
 		vault: | vault:init | vault:status | vault:backup | vault:restore)
 			usage='bmcmgr vault {init|status|backup [NAME]|restore [NAME]} [--dry-run for changes]'
 			;;
@@ -82,6 +120,7 @@ bmcmgr_cli_route() {
 		return 0
 	fi
 	case $1 in
+	redfish) bmcmgr_rf_route "$@" ;;
 	vault)
 		shift
 		bmcmgr_vault_route "$@"
@@ -91,6 +130,10 @@ bmcmgr_cli_route() {
 		bmcmgr_credential_route "$@"
 		;;
 	diag)
+		if [[ $2 == redfish ]]; then
+			bmcmgr_rf_route "$@"
+			return
+		fi
 		[[ $# == 2 && $2 == dependencies ]] || return 2
 		command_id='diag dependencies'
 		bmcmgr_platform_check
@@ -111,12 +154,13 @@ bmcmgr_cli_route() {
 		bmcmgr_config_load || return $?
 		bmcmgr_config_show "$3"
 		;;
-	health | system | power | device | sensor | discovery | bmc | inventory | firmware | network | bios | boot | storage | user | batch | shell | run | group | rack | redfish) return 6 ;;
+	health | system | power | device | sensor | discovery | bmc | inventory | firmware | network | bios | boot | storage | user | batch | shell | run | group | rack) return 6 ;;
 	*) return 2 ;;
 	esac
 }
 
 bmcmgr_cli_main() {
+	local host='' port='' username='' ca='' auth='' data_file='' stdin_password='' rf_data=''
 	local preview=''
 	local mode=local action='' output='' timeout='' retry='' command_id=unknown config_file='' code=0 message=''
 	local -a args=() rows=()
@@ -124,6 +168,12 @@ bmcmgr_cli_main() {
 	case $code in
 	0) ;;
 	2) message='Invalid arguments. See bmcmgr --help' ;;
+	3) message='Connection failed' ;;
+	4) message='Authentication failed' ;;
+	5) message='Permission denied' ;;
+	7) message='Timeout. Check remote state before retrying any write.' ;;
+	10) message='TLS connection or certificate verification failed' ;;
+	11) message='Redfish request failed or unsafe response' ;;
 	6) message='Unsupported feature or missing dependency. Check jq or the Vault helper.' ;;
 	9) message='Credential unavailable. Check provider, ID, permissions and interactive terminal.' ;;
 	12) message='Cancelled' ;;

@@ -2,7 +2,7 @@
 
 以 Bash 5.x 開發的 BMC 命令列管理工具，面向企業內網與本地部署，規劃支援 Redfish、IPMI 2.0、SSH、單台及批次管理。
 
-**Phase 2 開發版 0.2.0-dev.2** 已提供本機 CLI、系統憑證管理及 Portable Vault。尚未發布，無設備連線或寫入功能。
+**Phase 3 開發版 0.3.0-dev.1** 提供本機 CLI、系統憑證管理、Portable Vault 及 Redfish HTTPS 用戶端。尚未發布。Redfish 已具備送出寫入請求的能力，僅完成本機模擬器驗證。
 
 ## 從原始碼執行
 Windows 已安裝 Git for Windows 時，可在專案根目錄用 PowerShell 或 CMD 執行以下命令。
@@ -34,6 +34,16 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 ```
 
 優先順序為命令列、JSON、預設值。支援 `-o table|json`、`-t` 正整數秒與 `--retry` 非負整數，數值上限 2147483647。只有 config 命令讀取檔案。diag 僅回報工具是否存在，缺少工具仍可完成查詢。執行 `bash tests/check.sh` 需要 jq、Bats ≥ 1.5、ShellCheck、shfmt。離線模擬器只接受 `bash simulator/mock.sh GET /redfish/v1/`。
+
+## 本機 Redfish 範例
+
+需要 Bash 5、支援 `%{header_json}` 的 curl 以及 jq。Windows 可把已驗證的 [jq Windows x64](https://github.com/jqlang/jq/releases/tag/jq-1.8.2) 放在 `helpers/windows/jq.exe`，本機執行檔不納入 Git。
+
+1. 在專案根目錄執行 `python simulator/redfish.py`（Linux 使用 `python3`）。模擬器需要 Python 3 和 OpenSSL，Windows 預設使用 Git for Windows 的 OpenSSL。
+2. 保持該視窗開啟。在另一個 PowerShell 視窗輸入 `.\bmcmgr.cmd `，接著貼上模擬器印出的完整參數。Linux 則使用 `bash bin/bmcmgr ` 加上同一組參數。
+3. 將最後的 `redfish root` 換成 `diag redfish` 可檢查服務版本。完成後在第一個視窗按 Ctrl+C。每次啟動會產生新的連接埠和臨時測試憑證。
+
+若要自動驗證認證及錯誤流程，可執行 `python tests/redfish.py`。這些測試只連線至 127.0.0.1。參閱 [Redfish 命令與限制](docs/REDFISH.md)。
 
 ## 本機憑證管理
 

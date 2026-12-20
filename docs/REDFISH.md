@@ -1,5 +1,24 @@
 # Redfish Client 設計
 
+## 0.3.0-dev.1 已實作範圍
+
+參考 [DMTF DSP0266 1.16.0](https://redfish.dmtf.org/schemas/DSP0266_1.16.0.html)。測試服務回報 1.16.0，尚未進行完整協定相容性認證。
+
+| 命令 | 行為 |
+|---|---|
+| `-H HOST redfish root` | 取得 HTTPS Service Root |
+| `-H HOST diag redfish` | 確認 Service Root 有 RedfishVersion |
+| `-H HOST redfish get URI` | 查詢及彙整 Members，最多 32 頁 |
+| `-H HOST -u USER redfish post URI --data FILE` | 送出 JSON 物件 |
+| `-H HOST -u USER redfish patch URI --data FILE` | 先讀取 ETag，使用 If-Match |
+| `-H HOST -u USER redfish put URI --data FILE` | 另要求 Allow 明列 PUT |
+| `-H HOST -u USER redfish delete URI` | 先讀取 ETag，確認後刪除 |
+
+- 支援 `--port`、`--ca-file`、`-o json`、`-t` 及 `--retry 0..5`。預設 443、連線 5 秒、單次請求 30 秒、唯讀 429/503 最多重試 2 次。curl 不跟隨重新導向，不使用代理。URI 必須以 `/redfish/v1/` 開頭；伺服器提供的絕對連結必須同來源。回應與合併集合上限 4 MiB。
+- 未指定使用者時匿名查詢。指定 `-u` 預設透過 SessionService 登入，亦可明確指定 `--auth basic`。預設隱藏輸入密碼。唯讀命令可用 `--password-stdin` 由非終端管線輸入單行密碼。尚未接入已儲存的 `-c` 憑證或 `-d` 別名。Session 過期時唯讀最多重新登入一次。若登出失敗，設備端的工作階段可能仍有效。
+- 寫入需互動終端，確認前會顯示方法、主機、路徑和資料大小。請先加入 `--dry-run` 預覽。預覽仍可能建立及登出認證工作階段、讀取 ETag，但不送出目標變更。請勿在 URI、資料檔或參數放入秘密。JSON 檔上限 1 MiB。412 不重送，202 按 Location 最多輪詢 10 次。逾時後先查詢狀態，勿直接重送。
+- 使用 [curl](https://curl.se/docs/manpage.html) 的 header_json 與 jq。本機已驗證 curl 8.18/8.23 和 jq 1.8.1/1.8.2。尚未實作完整 Message Registry、外部 schema、非同步任務持久化或通用 action/tree 命令。以下為完整設計目標。
+
 規格參考 DMTF [Redfish](https://www.dmtf.org/standards/redfish)（DSP0266）；實作時固定已驗證的規格/schema 版本。每台設備的能力以其實際回應為準。
 
 ## 1. 客戶端責任

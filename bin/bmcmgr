@@ -8,6 +8,14 @@ if ((BASH_VERSINFO[0] < 5)); then
 fi
 root=$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd) || exit 1
 readonly root
+if [[ -x $root/helpers/windows/jq.exe && ($OSTYPE == msys* || $OSTYPE == cygwin*) ]]; then
+	PATH="$root/helpers/windows:$PATH"
+	jq() { command jq -b "$@"; }
+fi
+# shellcheck source=lib/protocol/redfish.sh
+source "$root/lib/protocol/redfish.sh" || exit 1
+# shellcheck source=lib/protocol/client.sh
+source "$root/lib/protocol/client.sh" || exit 1
 # shellcheck source=lib/platform/runtime.sh
 source "$root/lib/platform/runtime.sh" || exit 1
 # shellcheck source=lib/core/common.sh
