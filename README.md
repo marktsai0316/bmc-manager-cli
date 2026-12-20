@@ -2,7 +2,7 @@
 
 bmcmgr 是以 Bash 5 開發的 Redfish 命令列工具，可登錄 BMC、查詢網路設定與硬體清冊、監控感測器、讀取事件記錄及控制電源。
 
-**Phase 7.2 · `0.7.0-dev.2` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
+**Phase 7.3 · `0.7.0-dev.3` 開發版**　目前只在本機模擬器驗證，尚未發布正式版。IPMI 2.0、SSH 與批次管理仍在[規劃中](docs/ROADMAP.md)。
 
 [Windows PowerShell 使用手冊](docs/WINDOWS.md) · [模擬器完整教學](docs/SIMULATOR.md) · [命令參考](docs/CLI.md) · [Windows 打包說明](docs/PACKAGING.md) · [變更紀錄](CHANGELOG.md)
 
@@ -85,7 +85,18 @@ if (-not $Device) { throw '未取得設備別名，請確認模擬器仍在執�
 
 `bios set` 和 `bios reset-default` 只允許寫入本機模擬器。實際寫入後要重啟模擬設備才會生效。請參閱[模擬器教學](docs/SIMULATOR.md)了解如何驗證及還原。
 
-### 6. 停止與重新啟動
+### 6. 查詢開機順序與預覽 PXE 開機
+
+```powershell
+.\bmcmgr.cmd -d $Device boot status
+.\bmcmgr.cmd -d $Device boot order
+.\bmcmgr.cmd -d $Device boot options
+.\bmcmgr.cmd -d $Device boot override pxe --dry-run
+```
+
+`boot override` 只允許寫入本機模擬器。預設為一次性，指定 `continuous` 可持續使用同一目標，以 `boot override none` 取消。原始順序不會改變。詳見[開機驗證步驟](docs/SIMULATOR.md)。
+
+### 7. 停止與重新啟動
 
 回到視窗 A，輸入 `q` 再按 Enter，或按 Ctrl+C。看到 `Simulator stopped.` 即表示已停止。重新啟動會產生新的測試憑證，請用新清單重做步驟 2，更新已登錄的 CA 路徑。
 
@@ -175,7 +186,7 @@ Linux 讀取 `$XDG_CONFIG_HOME/bmcmgr/config.json`（預設 `~/.config/bmcmgr/co
 
 目前只驗證本機回環模擬器。探索僅讀取指定的模擬器清單。設備登錄的憑證 ID 不會自動用於 Redfish 登入。僅操作獲授權的設備，請勿將密碼放在命令列。
 
-下一階段規劃 Boot、Storage 和 User 管理。其他目標及驗證狀態見 [路線圖](docs/ROADMAP.md) 與 [測試記錄](docs/TESTING.md)。
+下一階段規劃 Storage 和 User 管理。其他目標及驗證狀態見 [路線圖](docs/ROADMAP.md) 與 [測試記錄](docs/TESTING.md)。
 
 ## 專案文件與開發
 - [正式計畫](plan.md)、[架構](architecture.md)、[AI Agent 規範](AGENTS.md)、[安全](SECURITY.md)

@@ -1,6 +1,6 @@
 # 系統架構 — BMC Manager CLI
 
-基準：Project Plan v1.0。目前為 Phase 7.2 開發版。架構圖包含未來模組，實際支援範圍見 [CLI](docs/CLI.md)。
+基準：Project Plan v1.0。目前為 Phase 7.3 開發版。架構圖包含未來模組，實際支援範圍見 [CLI](docs/CLI.md)。
 
 ## 1. 設計理念
 - Bash 負責協調、命令政策、流程與輸出；成熟外部工具負責 HTTP、JSON、資料庫、密碼學及協定。

@@ -1,5 +1,56 @@
 # BMC 模擬器測試教學
 
+## Phase 7.3 Boot 開機驗證
+
+依下方「開始前」與「視窗 B 重新註冊」取得 `$Device`。先執行 `.\bmcmgr.cmd device info $Device`，確認是本次的 `127.0.0.1` 和連接埠。以下只在新啟動的本機模擬器練習，保持視窗 A 執行。模擬器只記錄選擇的開機目標，不會進行真正的 PXE 連線或重新啟動 Windows。
+
+### 1. 查詢與預覽
+
+```powershell
+.\bmcmgr.cmd -d $Device boot order
+.\bmcmgr.cmd -d $Device boot options
+.\bmcmgr.cmd -d $Device boot override pxe --dry-run
+.\bmcmgr.cmd -d $Device boot status
+```
+
+預覽顯示 `Pxe` 和 `Once`。最後一行仍應顯示 `Mode=Disabled`、`Target=None` 和 `LastBoot=Hdd`。
+
+### 2. 指定下一次使用 PXE
+
+逐行執行。每次寫入 Boot 時，依序輸入 `override` 和 `127.0.0.1`。每次執行模擬重啟時，依序輸入 `restart` 和 `127.0.0.1`。每個答案都按 Enter。
+
+```powershell
+.\bmcmgr.cmd -d $Device boot override pxe
+.\bmcmgr.cmd -d $Device boot status
+.\bmcmgr.cmd -d $Device power restart
+.\bmcmgr.cmd -d $Device boot status
+.\bmcmgr.cmd -d $Device power restart
+.\bmcmgr.cmd -d $Device boot status
+```
+
+| 時點 | Mode | Target | LastBoot |
+| --- | --- | --- | --- |
+| 指定後，尚未重啟 | Once | Pxe | Hdd |
+| 第一次重啟後 | Disabled | None | Pxe |
+| 第二次重啟後 | Disabled | None | Hdd |
+
+關機不會消耗一次性設定，關機後開機才會使用它。若 `bios pending` 有待套用值，重啟時也會一併生效。
+
+### 3. 持續使用 USB，再取消
+
+```powershell
+.\bmcmgr.cmd -d $Device boot override usb continuous
+.\bmcmgr.cmd -d $Device power restart
+.\bmcmgr.cmd -d $Device boot status
+.\bmcmgr.cmd -d $Device boot override none
+.\bmcmgr.cmd -d $Device boot status
+.\bmcmgr.cmd -d $Device power restart
+.\bmcmgr.cmd -d $Device boot status
+.\bmcmgr.cmd -d $Device boot order
+```
+
+取消後模式立即變成 `Disabled`，`LastBoot` 仍為 `Usb`，直到重啟才回到 `Hdd`。最後的開機順序應與第一步一致。
+
 ## Phase 7.2 BIOS 設定與重啟驗證
 
 先依下方「開始前」及「視窗 B 重新註冊」啟動一台新模擬器並取得 `$Device`。用 `.\bmcmgr.cmd device info $Device` 確認主機是 `127.0.0.1` 且連接埠符合視窗 A。以下電源操作只供這台模擬設備使用。

@@ -39,6 +39,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert check("-d",alias,"bios","get","BootMode")["Value"]=="UEFI"
         assert check("-d",alias,"bios","set","BootMode","Legacy","--dry-run")["Status"]=="preview"
         assert check("-d",alias,"bios","pending")["Pending"]=={}
+        assert check("-d",alias,"boot","override","pxe","--dry-run")["Mode"]=="Once"
+        assert check("-d",alias,"boot","status")["Mode"]=="Disabled"
         assert check("-d",alias,"health")["Overall"]=="OK"
         assert check("-d",alias,"log","list")["Events"]
         assert check("-d",alias,"power","off","--dry-run")["Status"]=="preview"

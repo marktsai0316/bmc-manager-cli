@@ -13,10 +13,16 @@
 | 電源與事件記錄 | `python tests/operations.py` |
 | T08 網路查詢與設定 | `python tests/network.py` |
 | T08 BIOS 設定與重啟 | `python tests/bios.py` |
+| T08 Boot 開機狀態與重啟 | `python tests/boot.py` |
 | 模擬器結束流程 | `python tests/shutdown.py` |
 | 可攜版 | `python tests/portable.py` |
 
 下方各階段的實測結果只適用於當時的版本與環境。
+
+### 0.7.0-dev.3 Boot（M18、T08）
+
+- `tests/boot.py` 核對開機順序與選項、五種目標預覽、模式與能力檢查、非互動拒絕、舊 ETag、關機保留及開機後自動取消。
+- WSL Ubuntu 虛擬終端另測兩次確認、取消、BIOS 與 Boot 同次套用、持續指定與還原、403、412、斷線與逾時不重送。Windows 原生互動寫入及實機尚未驗證。
 
 ### 0.7.0-dev.2 BIOS（T08）
 

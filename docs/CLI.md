@@ -1,5 +1,21 @@
 # bmcmgr 命令參考
 
+## Phase 7.3 Boot
+
+使用 `bmcmgr -d ALIAS boot 子命令`，可加 `-o json`。本版支援單一 System。
+
+| 子命令 | 用途 |
+| --- | --- |
+| `status` | 查看指定目標 `Target`、模式 `Mode` 與模擬器上次開機目標 `LastBoot` |
+| `order` | 按優先順序列出 `BootOptionReference`，從 1 開始編號 |
+| `options` | 以相同參照碼查詢名稱和啟用狀態 |
+| `override TARGET [MODE]` | 指定下次或每次開機目標，省略模式時使用 `once` |
+| `override none` | 取消指定，回到 `Disabled`，不接受額外模式參數 |
+
+`MODE` 可用 `once` 或 `continuous`。`TARGET` 可用 `pxe`（網路）、`hdd`（硬碟）、`usb`、`cd`（光碟）或 `bios`（BIOS Setup）。例如 `boot override usb continuous --dry-run`。`bios` 是進入設定畫面的模擬動作，不列在裝置清單中。`order` 僅供查詢。
+
+寫入與預覽限 `127.0.0.1` 的 Redfish 1.16.0 模擬器。先檢查 PATCH 能力、ETag 及允許的模式與目標。`--dry-run` 只查詢，不送出 PATCH。實際變更依序確認 `override` 和主機位址，稽核摘要送至 stderr。權限不足回傳 5，版本衝突回傳 11，取消回傳 12。若斷線或逾時，請先用 `boot status` 確認結果，程式不會重送寫入。
+
 ## Phase 7.2 BIOS
 
 使用 `bmcmgr -d ALIAS bios 子命令`。預設為表格，加上 `-o json` 可讀取結構化結果。此版要求單一 System。
@@ -50,7 +66,7 @@
 
 加 `--dry-run` 檢查資源、PATCH 能力和 ETag，回傳 `Target`、`Change` 與 `Status`。實際寫入需互動確認兩次，使用 If-Match，稽核摘要輸出至 stderr。權限不足回傳 5，版本衝突回傳 11，取消回傳 12。斷線或逾時請先查詢最新狀態，程式不會自動重送 PATCH。
 
-上半部列出 0.7.0-dev.2 可用命令。各階段進度見[路線圖](ROADMAP.md)。
+上半部列出 0.7.0-dev.3 可用命令。各階段進度見[路線圖](ROADMAP.md)。
 
 ## 0.6.0-dev.1 電源、健康、日誌及診斷
 

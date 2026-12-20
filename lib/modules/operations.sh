@@ -63,6 +63,10 @@ bmcmgr_ops_read() {
 
 bmcmgr_ops_route() {
 	local hw_module=$1 hw_action=$2 change='' rc=0 n=0 watching=''
+	if [[ $1 == boot ]]; then
+		bmcmgr_boot_route "$@"
+		return
+	fi
 	if [[ $1 == bios ]]; then
 		bmcmgr_bios_route "$@"
 		return

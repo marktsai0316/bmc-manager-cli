@@ -81,3 +81,13 @@ setup() {
 	run bash "$cli" -H example.invalid bios reset-default --dry-run
 	[ "$status" = 6 ]
 }
+
+@test "T08 Boot syntax and simulator boundary" {
+	run bash "$cli" boot --help
+	[ "$status" = 0 ]
+	[[ $output == *continuous* ]]
+	run bash "$cli" -H 127.0.0.1 boot override none continuous
+	[ "$status" = 2 ]
+	run bash "$cli" -H example.invalid boot override pxe --dry-run
+	[ "$status" = 6 ]
+}

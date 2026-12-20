@@ -20,6 +20,10 @@ bmcmgr_hw_read() {
 	local group section link parent parent_id child children sections='' source=$response hw_rows='' parents combined codes=''
 	local -a groups
 	case $hw_module in
+	boot)
+		bmcmgr_boot_read
+		return
+		;;
 	bios)
 		bmcmgr_bios_read
 		return

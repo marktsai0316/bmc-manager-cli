@@ -68,6 +68,51 @@ class Bios:
         return True
 
 
+class Boot:
+    target = "BootSourceOverrideTarget"
+    mode = "BootSourceOverrideEnabled"
+    allowed = "@Redfish.AllowableValues"
+
+    def __init__(self, docs):
+        path = SYSTEM + "/BootOptions"
+        self.options = {}
+        members = []
+        for index, (target, label) in enumerate((("Hdd", "Local SSD"), ("Pxe", "PXE IPv4"),
+                                                 ("Usb", "USB drive"), ("Cd", "Virtual CD"))):
+            ref = f"Boot{index:04d}"
+            uri = path + "/" + ref
+            self.options[ref] = target
+            members.append({"@odata.id": uri})
+            docs[uri] = {"Id": ref, "BootOptionReference": ref,
+                         "DisplayName": label, "BootOptionEnabled": True}
+        docs[path] = {"Members": members, "Members@odata.count": len(members)}
+        self.data = docs[SYSTEM]["Boot"] = {
+            self.target: "None", self.mode: "Disabled",
+            self.target + self.allowed: ["None", *self.options.values(), "BiosSetup"],
+            self.mode + self.allowed: ["Disabled", "Once", "Continuous"],
+            "BootOrder": list(self.options), "BootOptions": {"@odata.id": path}}
+        self.history = docs[SYSTEM].setdefault("Oem", {}).setdefault("Bmcmgr", {})
+        self.history["LastBoot"] = self.options[self.data["BootOrder"][0]]
+
+    def change(self, body):
+        boot = body.get("Boot")
+        if len(body) != 1 or not isinstance(boot, dict) or set(boot) != {self.target, self.mode}:
+            return False
+        if any(value not in self.data[key + self.allowed] for key, value in boot.items()):
+            return False
+        if (boot[self.target] == "None") != (boot[self.mode] == "Disabled"):
+            return False
+        self.data.update(boot)
+        return True
+
+    def start(self):
+        mode = self.data[self.mode]
+        selected = self.options[self.data["BootOrder"][0]] if mode == "Disabled" else self.data[self.target]
+        self.history["LastBoot"] = selected
+        if mode == "Once":
+            self.data.update({self.mode: "Disabled", self.target: "None"})
+
+
 class Operations:
     def __init__(self, docs, faults=()):
         self.lock = RLock()
@@ -98,6 +143,8 @@ class Operations:
         self.versions = {NIC: 1, PROTO: 1}
         self.versions[SETTINGS] = 1
         self.bios = Bios(docs)
+        self.versions[SYSTEM] = 1
+        self.boot = Boot(docs)
         self.event("OK", "Simulator started")
         for fault in sorted(self.faults):
             self.event("Critical", {"cpu":"CPU temperature high", "fan":"Fan failed",
@@ -128,12 +175,18 @@ class Operations:
         system["Status"] = {"Health":"Critical" if self.faults else "OK","State":"Enabled"}
 
     def etag(self, path):
-        prefix = "bios" if path == SETTINGS else "net"
+        prefix = {SETTINGS: "bios", SYSTEM: "system"}.get(path, "net")
         return f'"{prefix}-{self.versions[path]}"'
 
     def patch(self, path, body, match):
         if match != self.etag(path):
             return 412
+        if path == SYSTEM:
+            if not self.boot.change(body):
+                return 400
+            self.versions[path] += 1
+            self.event("OK", "Boot override changed")
+            return 204
         if path == SETTINGS:
             if not self.bios.stage(body):
                 return 400
@@ -175,9 +228,11 @@ class Operations:
                 return 400
             if mode in ("GracefulRestart", "ForceRestart", "PowerCycle") or (
                     mode == "On" and self.docs[SYSTEM]["PowerState"] == "Off"):
+                self.boot.start()
                 if self.bios.apply():
                     self.versions[SETTINGS] += 1
                     self.event("OK", "BIOS settings applied")
+            self.versions[SYSTEM] += 1
             self.docs[SYSTEM]["PowerState"] = "Off" if mode in ("ForceOff","GracefulShutdown") else "On"
             self.event("OK", "Power action " + mode)
             self.update()
