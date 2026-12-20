@@ -1,0 +1,53 @@
+# 測試與驗收規範
+
+目前無程式碼、未執行任何功能/安全/平台測試。所有下表均為預定測試；Phase 1 起每個 milestone 執行並留存結果。
+
+## 1. 測試層級
+| 層級 | 工具／方法 | 驗收 |
+|---|---|---|
+| 格式/靜態 | shfmt、ShellCheck、bash -n | 專案腳本通過；例外有理由與批准 |
+| Unit | Bats-core | 核心、parser、output、config、DB wrapper、provider、模組 fixtures |
+| Integration | 本地 BMC Simulator、curl、SQLite | REST 與錯誤情境、跨模組、batch、session |
+| Compatibility | DMTF mockup/validator、OpenBMC QEMU、授權實體 BMC | 實際版本/廠牌/能力紀錄 |
+| Security | sentinel/負向案例、ACL、TLS、Vault、plugin、供應鏈 | P0 安全需求全數通過才發布 |
+| Performance | 1/8/32/64 workers、可控制模擬延遲 | 測量 throughput、p50/p95、CPU/RAM、失敗率及清理 |
+| Acceptance | 真實 Windows PowerShell/CMD、Linux shell、Docker | 乾淨環境解壓及離線使用測試 |
+
+## 2. 追溯矩陣
+| Test ID | Requirements | 測試 |
+|---|---|---|
+| T01 | M01,M32,D01,D02 | Help、version、正/負參數、exit code、設定優先順序 |
+| T02 | M02,D03 | SSDP/Range/去重/非法 scope/逾時、Win/WSL2 適配 |
+| T03 | M03,D04,D05,D06 | DB CRUD、回滾、import/export、版本遷移、路徑與 ACL |
+| T04 | M04,M27,SEC01–SEC08 | Prompt/DPAPI/Secret Service/Vault/provider 鎖定及錯密碼、session 清理 |
+| T05 | M05,D10 | HTTP verbs、pagination、ETag、404/401/403/429/412、跨 origin |
+| T06 | M08,M09,M20 | CPU/DIMM/PCIe/Manager、缺屬性/多 Systems、快取 stale |
+| T07 | M10,M11,M12,M24 | Power actions allowed values、watch/cancel、Sensor unit、log clear/health unknown |
+| T08 | M14,M15,M16,M18,M19 | Network、Account、Storage、Boot、BIOS pending settings |
+| T09 | M13,M17,M25 | 更新預檢、Task 進度、逾時未知、Media insert/eject |
+| T10 | M06,M07,M29,D11,D12 | IPMI/SSH 能力、host-key 驗證、plugin trust/fallback |
+| T11 | M21,M22,M23,D07–D09 | Group/Rack、U 重疊、bounded worker/取消/部分失敗與順序 |
+| T12 | M30,D13–D15 | Shell history、安全 tokenizer、.bmc script、completion、session reuse |
+| T13 | M26,M28,M31 | 報告輸出、audit redaction、CSV quoting/公式、diag 缺依賴 |
+| T14 | D16–D18,D25 | Win Portable、native Linux、Docker、無網路安裝、unicode path |
+| T15 | D19,D20 | Simulator、QEMU OpenBMC、可重現 fixture |
+| T16 | D21–D24,D26 | CI gate、SBOM、CVE、簽章/checksum、第三方授權 |
+| T17 | SEC09–SEC11 | TLS CA/過期/hostname、log sentinel、NTFS/Linux ACL |
+| T18 | SEC12–SEC17 | Backup/restore/rotate/auto lock、provider optional、external 無人值守 |
+| T19 | 安全整合 | 未知寫入結果不重試、批次目標確認、dry-run 零修改、路徑/SQL/shell 注入、秘密 argv/env/DB 掃描 |
+
+## 3. CI / 環境矩陣
+Ubuntu 22.04、24.04 x64 為持續 gate；Windows server runner（僅代表其 OS），Windows 10/11 x64 真實桌面、Linux ARM64、WSL2、Docker 分別實測。必要時 self-hosted runner 專用 Windows/ARM64，先確認可用性及安全隔離。未支援或 skipped 的組合必須單獨記錄，不借用其他平台結果。macOS/NAS/OpenBMC 選配需各自驗證。
+建議 pipeline：lint → unit → simulator integration → security negative → package smoke → SBOM/vulnerability/license → signature/release 守門。禁止使用真實生產秘密；受控測試秘密不寫 log。
+
+## 4. 特別驗收
+- 使用唯一虛擬 sentinel 密碼，檢查 process arguments、環境變數、stdout/stderr、DB/WAL、history、備份、temp、CI artifacts（不從真實密碼取樣）。
+- Vault 損毀/錯密碼、其他 OS 使用者、Linux provider 不可用與 ACL 不符均 fail closed。
+- Timeout/HTTP 202/錯誤注入後必須保留 per-device outcome。測試 dry-run 與未確認高危命令不產生寫入。
+- 測試 Windows 路徑有空格、繁中、Unicode，CRLF/LF、特殊 argv、PowerShell 5.1/7、CMD，並確認相同 exit code。
+- Performance gate：並行不超上限、無遺留 worker、有限 DB lock 時間、成功與失敗總數一致；以實測建立 p95/資源基準，不先聲稱吞吐保證。
+- Firmware 更新驗收先模擬，再使用兼容的授權測試設備；不使用生產設備或推斷可回滾。
+- 規格與資源不支援的能力可標 Unsupported，不能將測試跳過視為通過。
+
+## 5. 測試報告格式
+日期、version/commit、OS/architecture、runner、工具版本、命令、test ID、預期、結果（PASS/FAIL/SKIP/NOT RUN）、證據、缺陷、限制。所有 V01–V16 對應驗證完成或有明確風險/支援範圍批准後才 v1.0.0。

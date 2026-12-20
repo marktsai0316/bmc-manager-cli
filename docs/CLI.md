@@ -1,0 +1,144 @@
+# CLI 命令契約 v1.0（設計）
+
+所有命令以下列規格規劃，實作須按 [ROADMAP](ROADMAP.md) 分期，未支援的命令明確回報，不假裝成功。
+
+## 1. 語法與解析
+```text
+bmcmgr [global options] <module> [subcommand] [module options]
+```
+允許全域選項置於 module 前或後；解析器須知道子命令專屬選項、拒絕未知/重複衝突的參數；`--` 結束選項解析。不得執行字串為 shell code。help 可獨立及按子命令顯示；長參數大小寫固定，命令英文。
+
+| 短 | 長 | 意義 |
+|---|---|---|
+| -H | --host | BMC IP/hostname，IPv6 用合法格式 |
+| -u | --user | 登入帳號（非密碼） |
+| -d | --device | 裝置 Alias |
+| -g | --group | 群組 |
+| -c | --credential | Credential ID |
+| -P | --protocol | redfish/ipmi/ssh |
+| -o | --output | table/json/csv/yaml/xml/raw |
+| -t | --timeout | 單一請求秒數（正整數） |
+| -j | --parallel | Worker 數 1–64 |
+| -v | --verbose | 已遮蔽詳細診斷 |
+| -q | --quiet | 僅必要輸出 |
+| -h | --help | Help |
+| | --version | Version |
+| | --rack | Rack 名稱 |
+| | --all | 全部已註冊裝置 |
+| | --port | 連線埠 1–65535 |
+| | --retry | 唯讀重試次數，預設 2 |
+| | --ca-file | 使用者明確指定的信任 CA 檔 |
+| | --debug | 已遮蔽除錯，不啟用 xtrace |
+| | --insecure | 僅限安全政策允許的無認證診斷 |
+| | --dry-run | 檢查目標和預覽，不送變更 |
+| | --yes | 跳過政策允許的確認；非全面授權 |
+| | --password-stdin | 直接從標準輸入讀取短期密碼 |
+
+Target selector (-H/-d/-g/--rack/--all) 互斥。明確 selector > shell context > 設定預設；遠端命令無目標即錯。Credential 明確 -c > device ref > 互動 prompt，指定 -u 時只允許相符 credential 或明確 prompt，避免錯送其他帳號。通用 Raw 命令需要恰一個目標（唯讀批次支援可另設計）。本機 commands 不需 BMC 目標。預設 Redfish，不因失敗自動降級 IPMI 或 SSH。
+
+## 2. Command Catalog
+範例中的 alias、URI、payload、hostname 均是假設值，變更需遵循安全策略。未指定的必填欄位在 help/互動提示取得，非互動缺少必填參數直接錯誤。
+
+| Module | 子命令 |
+|---|---|
+| discover | 無子命令；--ssdp, --redfish, --ipmi, --range, --subnet, --interface, --timeout, --save |
+| device | list, add, remove, info, edit, ping, import, export, select |
+| credential | list, add, edit, delete, test, status, provider list |
+| vault | init, unlock, lock, status, backup, restore, change-password |
+| redfish | root, get, post, patch, put, delete, action, tree, schema, capabilities |
+| system | info, cpu, memory, bios, board, chassis, pcie, gpu, storage, network, inventory |
+| bmc | info, version, status, uptime, time, reset, capabilities |
+| inventory | list, refresh, export（另支援 system inventory） |
+| power | status, on, off, graceful-shutdown, restart, cycle, reset, consumption, limit, supply, watch |
+| sensor | list, temperature, voltage, current, fan, power, threshold, watch |
+| log | list, sel, bmc, bios, critical, export, clear, watch |
+| firmware | inventory, bmc, bios, update, status |
+| network | info, interface, ipv4, ipv6, mac, dns, vlan, dhcp, hostname, ntp, set |
+| bios | info, attributes, registry, pending, get, set, reset-default |
+| storage | list, controller, drive, volume, raid |
+| boot | status, order, options, override |
+| media | list, status, insert, eject |
+| user | list, add, delete, enable, disable, password, role |
+| group | list, add, remove, info, add-device, remove-device, status, select |
+| rack | list, add, remove, info, add-device, remove-device, status, health, power |
+| health | 無子命令、system, bmc, storage, sensor, power, watch |
+| task | list, status, wait, cancel（設備支援時） |
+| report | inventory, health, audit, export |
+| vendor | list, detect, info |
+| plugin | list, enable, disable |
+| ipmi | info, chassis, sensor, sel（首批功能按驗證結果） |
+| ssh | connect, exec（明確指定，預設不執行任意遠端命令） |
+| diag | 無子命令、network, redfish, ipmi, ssh, tls, dependencies |
+| config | list, get, set, reset |
+| shell | 進入交互模式 |
+| run | 指定 .bmc 命令檔 |
+
+## 3. 典型操作契約
+```bash
+bmcmgr device add server01 --host 192.168.1.101 --credential cred-001
+bmcmgr device export devices.json
+bmcmgr device import devices.json
+bmcmgr -d server01 system info
+bmcmgr -d server01 health -o json
+bmcmgr -d server01 sensor watch --interval 2
+bmcmgr -d server01 log list --severity critical --since 2026-12-01
+bmcmgr -d server01 redfish get /redfish/v1/Systems
+bmcmgr -d server01 redfish patch /redfish/v1/Systems/1 --data changes.json --dry-run
+bmcmgr -d server01 power on --dry-run
+bmcmgr -d server01 boot override pxe --dry-run
+bmcmgr -d server01 bios get BootMode
+bmcmgr -d server01 bios set BootMode UEFI --dry-run
+bmcmgr -d server01 media insert --url https://media.example.test/os.iso --dry-run
+bmcmgr -d server01 firmware update --target bmc --file bmc.bin --dry-run
+bmcmgr --group production health --parallel 16
+bmcmgr --rack rack01 inventory -o csv
+bmcmgr --all health
+```
+寫入命令清楚區別 graceful/forced：power off 預定對應支援的 ForceOff，graceful-shutdown 對應 GracefulShutdown；restart 預定 GracefulRestart，reset 對應 ForceRestart，cycle 對應 PowerCycle，若設備不支援不以其他 ResetType 代替。別名/映射須在實作前驗證 ActionInfo。
+
+Log export、device export、report export 用檔案參數或明確 `--file`，`-o/--output` 一律表示格式；禁止輸出秘密。Network set、user 密碼變更與不可逆操作要求版本與能力檢查。Watch 有正數 `--interval`、Ctrl+C 清理，不無限累積 log。
+
+## 4. 輸出契約
+預設 table。JSON 成功/失敗皆使用固定 envelope（Raw、安全例外及機器模式的特殊契約另行版本化），示例：
+```json
+{
+  "schema_version": 1,
+  "command": "health",
+  "results": [
+    {"device_id": "server01", "host": "192.168.1.101",
+     "status": "ok", "data": {"health": "OK"}, "error": null}
+  ],
+  "summary": {"total": 1, "success": 1, "failed": 0}
+}
+```
+資料缺失使用 null 或 Unsupported，不能以 0 或 OK 代替。CSV 使用穩定表頭、正確 quoting、試算表注入防護；JSON stdout 無 banner 或進度；stderr 診斷及 progress。YAML/XML 僅於相關 serializer 可用時；Raw 為單目標回覆，不含敏感 token/header 或登入回覆，可能須拒絕。所有輸出欄位遵循安全規格。
+
+| Code | 意義 |
+|---:|---|
+| 0 | 成功 |
+| 1 | 一般錯誤 |
+| 2 | 參數錯誤 |
+| 3 | 網路連線失敗 |
+| 4 | Authentication 失敗 |
+| 5 | 權限不足 |
+| 6 | 功能不支援 |
+| 7 | Timeout；寫入可能 unknown |
+| 8 | 部分目標失敗（至少一個成功且一個失敗） |
+| 9 | Credential/Vault 錯誤 |
+| 10 | TLS 驗證失敗 |
+| 11 | BMC API 錯誤 |
+| 12 | 使用者取消 |
+
+全部目標失敗時回共同錯誤碼；若原因不同回 1，results 仍保留每個裝置錯誤。SIGINT 取消時回 12，不宣稱設備端 task 已撤銷。參數驗證先於網路呼叫。
+
+## 5. Interactive / Script Mode
+```text
+bmcmgr> connect server01
+server01> system info
+server01> sensor list
+server01> disconnect
+bmcmgr> group select production
+production> health
+production> exit
+```
+互動模式重用 context/session，支援 tab completion、history、help、alias、prompt 自定與 Vault Auto Lock。History 不記秘密；非 TTY 時不自動進 shell。Script mode `bmcmgr run maintenance.bmc`：UTF-8，每行專用 DSL 命令，註解與有限 quoting，禁止 shell substitution、eval、source，預設遇錯停止。變更仍遵循確認政策；script/互動呼叫使用同一命令 router。
